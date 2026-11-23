@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/whatsapp_launcher.dart';
 import '../models/buku.dart';
 import '../providers/auth_provider.dart';
 import '../providers/config_provider.dart';
@@ -401,13 +402,7 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
               Expanded(
                 flex: 4,
                 child: OutlinedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Menghubungkan ke layanan chat pustakawan...'),
-                      ),
-                    );
-                  },
+                  onPressed: () => openLibraryWhatsApp(context),
                   icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18, color: AppTheme.primaryNavy),
                   label: const Text(
                     'Tanya Pustakawan',
