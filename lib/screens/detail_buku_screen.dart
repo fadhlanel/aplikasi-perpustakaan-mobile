@@ -703,6 +703,7 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetCtx) {
+        final config = context.read<ConfigProvider>();
         return StatefulBuilder(
           builder: (ctx, setModalState) {
             final now = DateTime.now();
@@ -803,20 +804,20 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
                     ),
                     const SizedBox(height: 18),
 
-                    // Pilihan durasi peminjaman 1–7 hari
-                    const Text(
+                    // Pilihan durasi peminjaman 1–config.durasiPeminjaman hari
+                    Text(
                       'Pilih Durasi Peminjaman',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textDark),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Pilih lama peminjaman (1 - 7 hari)',
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
+                    Text(
+                      'Pilih lama peminjaman (1 - ${config.durasiPeminjaman} hari)',
+                      style: const TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        for (final day in [1, 2, 3, 4, 5, 6, 7]) ...[
+                        for (final day in List.generate(config.durasiPeminjaman, (i) => i + 1)) ...[
                           if (day > 1) const SizedBox(width: 8),
                           Expanded(
                             child: InkWell(

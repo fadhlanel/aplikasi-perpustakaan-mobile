@@ -6,6 +6,7 @@ import '../core/offline_cache.dart';
 import '../core/whatsapp_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../providers/buku_provider.dart';
+import '../providers/config_provider.dart';
 import '../providers/pinjaman_provider.dart';
 import '../widgets/book_cover_widget.dart';
 import 'login_screen.dart';
@@ -858,6 +859,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
   // 4. Bottom Sheet: Pengaturan Tema & Akun
   void _showAccountSettingsSheet(BuildContext context, AuthProvider auth) {
+    final config = context.read<ConfigProvider>();
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -1004,7 +1006,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 const SizedBox(height: 12),
                 Center(
                   child: Text(
-                    'Pustaka Digital v1.0.0 (Build 1) • SMK Negeri 6 Jember',
+                    '${config.namaPerpustakaan} v1.0.1 (Build 2) • ${config.namaSekolah}',
                     style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
                   ),
                 ),
@@ -1018,6 +1020,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
   // 5. Bottom Sheet: Panduan & Tata Tertib
   void _showRulesSheet(BuildContext context) {
+    final config = context.read<ConfigProvider>();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1073,17 +1076,17 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         _buildRuleItem(
                           '1',
                           'Batas Kuota Pinjam',
-                          'Maksimal 3 eksemplar buku per siswa sekaligus.',
+                          'Maksimal ${config.batasBuku} eksemplar buku per siswa sekaligus.',
                         ),
                         _buildRuleItem(
                           '2',
                           'Durasi Peminjaman',
-                          'Lama peminjaman 1-7 hari kalender, dipilih sendiri saat mengajukan. Peminjaman aktif dimulai saat buku diserahkan petugas.',
+                          'Lama peminjaman 1-${config.durasiPeminjaman} hari kalender, dipilih sendiri saat mengajukan. Peminjaman aktif dimulai saat buku diserahkan petugas.',
                         ),
                         _buildRuleItem(
                           '3',
                           'Perpanjangan Mandiri',
-                          'Perpanjangan dapat diajukan mandiri 1x per transaksi peminjaman (+1 hari kalender). Tidak berlaku jika durasi awal sudah 7 hari, sudah terlambat, atau buku belum diserahkan.',
+                          'Perpanjangan dapat diajukan mandiri 1x per transaksi peminjaman (+${config.durasiPerpanjangan} hari kalender). Tidak berlaku jika durasi awal sudah ${config.durasiPeminjaman} hari, sudah terlambat, atau buku belum diserahkan.',
                         ),
                         _buildRuleItem(
                           '4',

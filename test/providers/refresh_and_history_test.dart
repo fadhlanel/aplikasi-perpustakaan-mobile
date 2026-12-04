@@ -14,6 +14,7 @@ import 'package:pustaka_digital/core/app_theme.dart';
 import 'package:pustaka_digital/models/buku.dart';
 import 'package:pustaka_digital/models/peminjaman.dart';
 import 'package:pustaka_digital/providers/buku_provider.dart';
+import 'package:pustaka_digital/providers/config_provider.dart';
 import 'package:pustaka_digital/providers/pinjaman_provider.dart';
 import 'package:pustaka_digital/screens/pinjaman_screen.dart';
 
@@ -133,11 +134,15 @@ void main() {
     ApiClient.testClient = MockClient((_) async => _jsonResponse({'data': riwayat}));
 
     final provider = PinjamanProvider();
+    final configProvider = ConfigProvider();
     provider.setTab(PinjamanProvider.tabRiwayat);
 
     await tester.pumpWidget(
       MultiProvider(
-        providers: [ChangeNotifierProvider<PinjamanProvider>.value(value: provider)],
+        providers: [
+          ChangeNotifierProvider<PinjamanProvider>.value(value: provider),
+          ChangeNotifierProvider<ConfigProvider>.value(value: configProvider),
+        ],
         child: MaterialApp(theme: AppTheme.build(), home: const PinjamanScreen()),
       ),
     );
@@ -151,6 +156,7 @@ void main() {
     expect(find.text('Beri rating'), findsOneWidget);
 
     provider.dispose();
+    configProvider.dispose();
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

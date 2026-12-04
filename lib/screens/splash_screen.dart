@@ -143,25 +143,33 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               const SizedBox(height: 28),
 
               // Title
-              const Text(
-                'Pustaka Digital',
-                style: TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  letterSpacing: -0.5,
-                ),
+              Consumer<ConfigProvider>(
+                builder: (context, config, _) {
+                  return Text(
+                    config.namaPerpustakaan,
+                    style: const TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      letterSpacing: -0.5,
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 8),
 
               // Subtitle
-              Text(
-                'Sistem Perpustakaan Pintar SMK Negeri 6 Jember',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontWeight: FontWeight.w400,
-                ),
+              Consumer<ConfigProvider>(
+                builder: (context, config, _) {
+                  return Text(
+                    'Sistem Perpustakaan Pintar ${config.namaSekolah}',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w400,
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 20),
 
@@ -257,25 +265,29 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 padding: const EdgeInsets.only(bottom: 24, left: 16, right: 16),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.school_rounded,
-                        size: 16,
-                        color: Colors.white.withValues(alpha: 0.6),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'SMK Negeri 6 Jember',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.white.withValues(alpha: 0.65),
-                          fontWeight: FontWeight.w500,
+                  child: Consumer<ConfigProvider>(
+                  builder: (context, config, _) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.school_rounded,
+                          size: 16,
+                          color: Colors.white.withValues(alpha: 0.6),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        Text(
+                          config.namaSekolah,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.white.withValues(alpha: 0.65),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
                 ),
               ),
             ],

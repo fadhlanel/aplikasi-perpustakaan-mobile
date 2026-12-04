@@ -40,7 +40,8 @@ void main() {
   testWidgets('Layar 1: Splash screen menampilkan judul Pustaka Digital & SMK 6 Jember', (tester) async {
     await tester.pumpWidget(createTestApp(const SplashScreen()));
 
-    expect(find.text('Pustaka Digital'), findsOneWidget);
+    // Default config values from ConfigProvider
+    expect(find.text('PustakaDigital'), findsOneWidget);
     expect(find.text('Sistem Perpustakaan Pintar SMK Negeri 6 Jember'), findsOneWidget);
     expect(find.text('SMK Negeri 6 Jember'), findsOneWidget);
   });

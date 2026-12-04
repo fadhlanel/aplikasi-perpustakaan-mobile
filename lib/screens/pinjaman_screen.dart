@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../models/peminjaman.dart';
+import '../providers/config_provider.dart';
 import '../providers/pinjaman_provider.dart';
 import '../widgets/book_cover_widget.dart';
 import '../widgets/custom_badge.dart';
@@ -73,6 +74,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
   }
 
   void _handlePerpanjang(Peminjaman loan, PinjamanProvider provider) {
+    final config = context.read<ConfigProvider>();
     if (!loan.bisaPerpanjang) {
       final String pesan;
       if (!loan.isSedangDipinjam) {
@@ -83,9 +85,9 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
       } else if (loan.jumlahPerpanjangan >= 1) {
         pesan =
             'Buku ini sudah pernah diperpanjang. Maksimal 1 kali per peminjaman.';
-      } else if (loan.durasiHariTotal >= 7) {
+      } else if (loan.durasiHariTotal >= config.durasiPeminjaman) {
         pesan =
-            'Durasi peminjaman sudah 7 hari (batas maksimal), tidak dapat diperpanjang lagi.';
+            'Durasi peminjaman sudah ${config.durasiPeminjaman} hari (batas maksimal), tidak dapat diperpanjang lagi.';
       } else {
         pesan = 'Buku ini tidak dapat diperpanjang saat ini.';
       }
@@ -108,7 +110,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
           ],
         ),
         content: Text(
-          'Ajukan penambahan durasi pinjam selama +1 hari untuk buku "${loan.judulBuku}". '
+          'Ajukan penambahan durasi pinjam selama +${config.durasiPerpanjangan} hari untuk buku "${loan.judulBuku}". '
           'Batas kembali baru: ${_nextDueDate(loan)}.',
           style: const TextStyle(fontSize: 13, height: 1.4),
         ),
@@ -970,56 +972,60 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
               const SizedBox(height: 16),
 
               // Policy Alert Card
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppTheme.softBlueBackground,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFDCEBFA)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.info_outline_rounded,
-                        color: AppTheme.primaryBlue,
-                        size: 18,
-                      ),
+              Consumer<ConfigProvider>(
+                builder: (context, config, _) {
+                  return Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppTheme.softBlueBackground,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFDCEBFA)),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Aturan & Notifikasi Pengembalian',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.primaryNavy,
-                            ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Peminjaman dapat dipilih 1 s.d. 7 hari. Pengingat pengembalian aktif 5 jam sebelum waktu habis. '
-                            'Anda dapat mengembalikan lebih awal dengan menekan tombol "Saya Sudah Mengembalikan" dan melampirkan foto bukti di perpustakaan.',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.textDark.withValues(alpha: 0.8),
-                              height: 1.35,
-                            ),
+                          child: const Icon(
+                            Icons.info_outline_rounded,
+                            color: AppTheme.primaryBlue,
+                            size: 18,
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Aturan & Notifikasi Pengembalian',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryNavy,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                'Peminjaman dapat dipilih 1 s.d. ${config.durasiPeminjaman} hari. Pengingat pengembalian aktif 5 jam sebelum waktu habis. '
+                                'Anda dapat mengembalikan lebih awal dengan menekan tombol "Saya Sudah Mengembalikan" dan melampirkan foto bukti di perpustakaan.',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textDark.withValues(alpha: 0.8),
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
               const SizedBox(height: 16),
 
