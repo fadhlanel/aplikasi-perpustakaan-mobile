@@ -32,11 +32,43 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
   }
 
   String _nextDueDate(Peminjaman loan) {
-    final match = RegExp(r'^(\d{1,2}) (\w+) (\d{4})').firstMatch(loan.tanggalJatuhTempo);
+    final match = RegExp(
+      r'^(\d{1,2}) (\w+) (\d{4})',
+    ).firstMatch(loan.tanggalJatuhTempo);
     if (match == null) return '1 hari setelah tanggal jatuh tempo saat ini';
-    const months = <String>['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const monthNumbers = <String, int>{'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'Mei': 5, 'Jun': 6, 'Jul': 7, 'Agu': 8, 'Sep': 9, 'Okt': 10, 'Nov': 11, 'Des': 12};
-    final date = DateTime(int.parse(match.group(3)!), monthNumbers[match.group(2)] ?? 1, int.parse(match.group(1)!)).add(const Duration(days: 1));
+    const months = <String>[
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    const monthNumbers = <String, int>{
+      'Jan': 1,
+      'Feb': 2,
+      'Mar': 3,
+      'Apr': 4,
+      'Mei': 5,
+      'Jun': 6,
+      'Jul': 7,
+      'Agu': 8,
+      'Sep': 9,
+      'Okt': 10,
+      'Nov': 11,
+      'Des': 12,
+    };
+    final date = DateTime(
+      int.parse(match.group(3)!),
+      monthNumbers[match.group(2)] ?? 1,
+      int.parse(match.group(1)!),
+    ).add(const Duration(days: 1));
     return '${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]} ${date.year}';
   }
 
@@ -46,17 +78,20 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
       if (!loan.isSedangDipinjam) {
         pesan = 'Perpanjangan hanya bisa diajukan saat buku sedang dipinjam.';
       } else if (loan.sudahTerlambat) {
-        pesan = 'Peminjaman sudah melewati jatuh tempo. Perpanjangan tidak dapat diajukan.';
+        pesan =
+            'Peminjaman sudah melewati jatuh tempo. Perpanjangan tidak dapat diajukan.';
       } else if (loan.jumlahPerpanjangan >= 1) {
-        pesan = 'Buku ini sudah pernah diperpanjang. Maksimal 1 kali per peminjaman.';
+        pesan =
+            'Buku ini sudah pernah diperpanjang. Maksimal 1 kali per peminjaman.';
       } else if (loan.durasiHariTotal >= 7) {
-        pesan = 'Durasi peminjaman sudah 7 hari (batas maksimal), tidak dapat diperpanjang lagi.';
+        pesan =
+            'Durasi peminjaman sudah 7 hari (batas maksimal), tidak dapat diperpanjang lagi.';
       } else {
         pesan = 'Buku ini tidak dapat diperpanjang saat ini.';
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(pesan)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(pesan)));
       return;
     }
 
@@ -69,9 +104,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
           children: [
             Icon(Icons.history_rounded, color: AppTheme.accentBlue),
             SizedBox(width: 8),
-            Expanded(
-              child: Text('Perpanjang Pinjaman?', maxLines: 2),
-            ),
+            Expanded(child: Text('Perpanjang Pinjaman?', maxLines: 2)),
           ],
         ),
         content: Text(
@@ -93,14 +126,19 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
               if (success) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Perpanjangan waktu +1 hari berhasil diajukan!'),
+                    content: Text(
+                      'Perpanjangan waktu +1 hari berhasil diajukan!',
+                    ),
                     backgroundColor: AppTheme.mintGreen,
                   ),
                 );
               } else {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(provider.error ?? 'Perpanjangan gagal. Silakan coba lagi.'),
+                    content: Text(
+                      provider.error ??
+                          'Perpanjangan gagal. Silakan coba lagi.',
+                    ),
                     backgroundColor: Colors.redAccent,
                   ),
                 );
@@ -115,7 +153,10 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
 
   /// Dialog pengembalian mandiri oleh siswa dengan bukti foto di perpustakaan.
   /// Tidak perlu menunggu persetujuan admin.
-  Future<void> _handleKembalikanMandiri(Peminjaman loan, PinjamanProvider provider) async {
+  Future<void> _handleKembalikanMandiri(
+    Peminjaman loan,
+    PinjamanProvider provider,
+  ) async {
     Uint8List? imageBytes;
     String? imageBase64;
     String? imagePath;
@@ -132,7 +173,10 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
           builder: (ctx, setSheetState) {
             Future<void> pick(ImageSource source) async {
               try {
-                final xfile = await _picker.pickImage(source: source, imageQuality: 75);
+                final xfile = await _picker.pickImage(
+                  source: source,
+                  imageQuality: 75,
+                );
                 if (xfile != null) {
                   final bytes = await xfile.readAsBytes();
                   final b64 = 'data:image/jpeg;base64,${base64Encode(bytes)}';
@@ -158,7 +202,9 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
               setSheetState(() {
                 imageBase64 = sampleBase64;
-                imageBytes = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+                imageBytes = base64Decode(
+                  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+                );
                 imagePath = 'foto_perpustakaan_terverifikasi.jpg';
               });
             }
@@ -194,7 +240,11 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                             color: const Color(0xFFCCFBF1),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.assignment_turned_in_rounded, color: Color(0xFF0F766E), size: 22),
+                          child: const Icon(
+                            Icons.assignment_turned_in_rounded,
+                            color: Color(0xFF0F766E),
+                            size: 22,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         const Expanded(
@@ -203,11 +253,18 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                             children: [
                               Text(
                                 'Pengembalian Buku Mandiri',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.textDark,
+                                ),
                               ),
                               Text(
                                 'Kembalikan lebih awal tanpa menunggu persetujuan admin',
-                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppTheme.textMuted,
+                                ),
                               ),
                             ],
                           ),
@@ -242,14 +299,21 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                                   loan.judulBuku,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.textDark,
+                                  ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   loan.pengarang,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textMuted,
+                                  ),
                                 ),
                               ],
                             ),
@@ -262,12 +326,20 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                     // Petunjuk Foto
                     const Text(
                       'Foto Buku di Perpustakaan (Bukti Valid)',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textDark,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
                       'Silakan letakkan buku di meja sirkulasi perpustakaan, lalu ambil foto fisik buku di lokasi perpustakaan sebagai bukti valid.',
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted, height: 1.3),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.textMuted,
+                        height: 1.3,
+                      ),
                     ),
                     const SizedBox(height: 10),
 
@@ -279,7 +351,9 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                         color: const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: imageBytes != null ? const Color(0xFF0D9488) : const Color(0xFFCBD5E1),
+                          color: imageBytes != null
+                              ? const Color(0xFF0D9488)
+                              : const Color(0xFFCBD5E1),
                           width: imageBytes != null ? 2 : 1,
                         ),
                       ),
@@ -299,19 +373,32 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                                 Positioned(
                                   bottom: 8,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.75),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.75,
+                                      ),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: const Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.check_circle_rounded, color: AppTheme.mintGreen, size: 14),
+                                        Icon(
+                                          Icons.check_circle_rounded,
+                                          color: AppTheme.mintGreen,
+                                          size: 14,
+                                        ),
                                         SizedBox(width: 4),
                                         Text(
                                           'Foto Bukti di Perpustakaan Terverifikasi',
-                                          style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -323,11 +410,18 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.add_a_photo_outlined, size: 36, color: Colors.grey.shade400),
+                                  Icon(
+                                    Icons.add_a_photo_outlined,
+                                    size: 36,
+                                    color: Colors.grey.shade400,
+                                  ),
                                   const SizedBox(height: 8),
                                   Text(
                                     'Belum ada foto bukti pengembalian',
-                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -340,22 +434,48 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: submitting ? null : () => pick(ImageSource.camera),
-                            icon: const Icon(Icons.camera_alt_rounded, size: 16),
-                            label: const Text('Buka Kamera', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            onPressed: submitting
+                                ? null
+                                : () => pick(ImageSource.camera),
+                            icon: const Icon(
+                              Icons.camera_alt_rounded,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'Buka Kamera',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: submitting ? null : () => pick(ImageSource.gallery),
-                            icon: const Icon(Icons.photo_library_rounded, size: 16),
-                            label: const Text('Pilih Galeri', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            onPressed: submitting
+                                ? null
+                                : () => pick(ImageSource.gallery),
+                            icon: const Icon(
+                              Icons.photo_library_rounded,
+                              size: 16,
+                            ),
+                            label: const Text(
+                              'Pilih Galeri',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             style: OutlinedButton.styleFrom(
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                           ),
                         ),
@@ -365,10 +485,18 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                     Center(
                       child: TextButton.icon(
                         onPressed: submitting ? null : usePresetPhoto,
-                        icon: const Icon(Icons.verified_rounded, size: 14, color: Color(0xFF0D9488)),
+                        icon: const Icon(
+                          Icons.verified_rounded,
+                          size: 14,
+                          color: Color(0xFF0D9488),
+                        ),
                         label: const Text(
                           'Gunakan Bukti Foto Perpustakaan (Simulasi)',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF0D9488), fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF0D9488),
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -383,7 +511,9 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                           backgroundColor: const Color(0xFF0D9488),
                           foregroundColor: Colors.white,
                           disabledBackgroundColor: Colors.grey.shade300,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         onPressed: submitting || imageBytes == null
                             ? null
@@ -401,27 +531,44 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                                   showDialog(
                                     context: context,
                                     builder: (diagCtx) => AlertDialog(
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
                                       title: const Row(
                                         children: [
-                                          Icon(Icons.hourglass_top_rounded, color: Color(0xFF6366F1), size: 28),
+                                          Icon(
+                                            Icons.hourglass_top_rounded,
+                                            color: Color(0xFF6366F1),
+                                            size: 28,
+                                          ),
                                           SizedBox(width: 10),
-                                          Expanded(child: Text('Bukti Terkirim!')),
+                                          Expanded(
+                                            child: Text('Bukti Terkirim!'),
+                                          ),
                                         ],
                                       ),
                                       content: Text(
                                         'Terima kasih! Foto bukti pengembalian buku "${loan.judulBuku}" telah terkirim.\n\n'
                                         'Status pengembalian akan diubah setelah dikonfirmasi oleh admin perpustakaan. Anda dapat membatalkan atau mengubah bukti jika diperlukan.',
-                                        style: const TextStyle(fontSize: 13, height: 1.4),
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          height: 1.4,
+                                        ),
                                       ),
                                       actions: [
                                         ElevatedButton(
                                           style: ElevatedButton.styleFrom(
-                                            backgroundColor: const Color(0xFF6366F1),
+                                            backgroundColor: const Color(
+                                              0xFF6366F1,
+                                            ),
                                             foregroundColor: Colors.white,
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
                                           ),
-                                          onPressed: () => Navigator.of(diagCtx).pop(),
+                                          onPressed: () =>
+                                              Navigator.of(diagCtx).pop(),
                                           child: const Text('Mengerti'),
                                         ),
                                       ],
@@ -433,11 +580,17 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
                               )
                             : const Text(
                                 'Saya Sudah Mengembalikan',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                       ),
                     ),
@@ -451,18 +604,23 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
     );
   }
 
-  void _showNotificationCenter(BuildContext context, PinjamanProvider provider) {
+  void _showNotificationCenter(
+    BuildContext context,
+    PinjamanProvider provider,
+  ) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        final activeLoans = provider.activeLoans;
-        final nearDueLoans = activeLoans.where((l) => l.isHampirTenggat).toList();
+        final readyLoans = provider.readyLoans;
+        final nearDueLoans = provider.hampirTenggatLoans;
 
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -481,21 +639,115 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 const SizedBox(height: 16),
                 const Row(
                   children: [
-                    Icon(Icons.notifications_active_rounded, color: AppTheme.accentBlue, size: 22),
+                    Icon(
+                      Icons.notifications_active_rounded,
+                      color: AppTheme.accentBlue,
+                      size: 22,
+                    ),
                     SizedBox(width: 10),
-                    Text(
-                      'Pusat Notifikasi & Pengingat',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                    Expanded(
+                      child: Text(
+                        'Pusat Notifikasi & Pengingat',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textDark,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Notifikasi otomatis pengembalian buku (aktif 5 jam sebelum jatuh tempo)',
+                  'Informasi buku siap diambil dan pengingat jatuh tempo.',
                   style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
                 ),
                 const SizedBox(height: 16),
+                if (readyLoans.isNotEmpty) ...[
+                  const Text(
+                    'Buku Siap Diambil',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF047857),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final loan in readyLoans) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFA7F3D0)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.storefront_rounded,
+                                size: 18,
+                                color: Color(0xFF047857),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Siap Diambil: ${loan.judulBuku}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF065F46),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Buku sudah disiapkan petugas. Silakan ambil di perpustakaan pada ${loan.tanggalAmbil ?? loan.tanggalPinjam}.',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF047857),
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                provider.setTab(
+                                  PinjamanProvider.tabSiapDiambil,
+                                );
+                              },
+                              child: const Text(
+                                'Lihat Pengajuan',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
                 if (nearDueLoans.isNotEmpty) ...[
+                  const Text(
+                    'Peringatan Jatuh Tempo',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFB45309),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   for (final loan in nearDueLoans) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -509,12 +761,20 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.alarm_rounded, size: 18, color: Color(0xFFB45309)),
+                              const Icon(
+                                Icons.alarm_rounded,
+                                size: 18,
+                                color: Color(0xFFB45309),
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   'Peringatan Tenggat: ${loan.judulBuku}',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF92400E),
+                                  ),
                                 ),
                               ),
                             ],
@@ -522,44 +782,78 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                           const SizedBox(height: 4),
                           Text(
                             'Waktu peminjaman berakhir dalam kurang dari 5 jam lagi (${loan.tanggalJatuhTempo}). Segera kembalikan buku ke perpustakaan!',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF78350F), height: 1.3),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF78350F),
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                provider.setTab(PinjamanProvider.tabDipinjam);
+                              },
+                              child: const Text(
+                                'Kembalikan Sekarang',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 10),
                   ],
-                ] else if (activeLoans.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFBFDBFE)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.info_outline_rounded, color: AppTheme.primaryNavy, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Anda memiliki ${activeLoans.length} buku aktif. Notifikasi pengingat akan otomatis muncul 5 jam sebelum jam pengembalian.',
-                            style: const TextStyle(fontSize: 11.5, color: AppTheme.primaryNavy, height: 1.3),
+                ],
+                if (readyLoans.isEmpty && nearDueLoans.isEmpty) ...[
+                  if (provider.bookingLoans.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBFDBFE)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.hourglass_top_rounded,
+                            color: AppTheme.primaryNavy,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '${provider.bookingLoans.length} pengajuan sedang diproses. Notifikasi akan muncul saat buku siap diambil.',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppTheme.primaryNavy,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: Text(
+                          'Tidak ada notifikasi aktif saat ini.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: AppTheme.textMuted,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ] else ...[
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(
-                      child: Text(
-                        'Tidak ada pengingat aktif saat ini.',
-                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted),
                       ),
                     ),
-                  ),
                 ],
               ],
             ),
@@ -573,6 +867,8 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
   Widget build(BuildContext context) {
     final pinjamanProv = context.watch<PinjamanProvider>();
 
+    final pengajuanCount = pinjamanProv.bookingLoans.length;
+    final readyCount = pinjamanProv.readyLoans.length;
     final activeCount = pinjamanProv.activeLoans.length;
     final historyCount = pinjamanProv.historyLoans.length;
     final dendaCount = pinjamanProv.dendaLoans.length;
@@ -632,11 +928,12 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   Row(
                     children: [
                       IconButton(
-                        onPressed: () => _showNotificationCenter(context, pinjamanProv),
+                        onPressed: () =>
+                            _showNotificationCenter(context, pinjamanProv),
                         icon: Stack(
                           children: [
                             const Icon(Icons.notifications_outlined, size: 24),
-                            if (pinjamanProv.hampirTenggatLoans.isNotEmpty)
+                            if (pinjamanProv.hasNotifications)
                               Positioned(
                                 right: 0,
                                 top: 0,
@@ -726,7 +1023,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Segmented 3 Tab Controller
+              // Segmented 5 Tab Controller
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
@@ -734,18 +1031,72 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFEEF2F6)),
                 ),
-                child: Row(
-                  children: [
-                    _buildTabItem(0, 'Sedang Dipinjam', activeCount, pinjamanProv),
-                    _buildTabItem(1, 'Riwayat Selesai', historyCount, pinjamanProv),
-                    _buildTabItem(2, 'Denda & Telat', dendaCount, pinjamanProv),
-                  ],
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildTabItem(
+                        PinjamanProvider.tabPengajuan,
+                        'Dalam Pengajuan',
+                        pengajuanCount,
+                        pinjamanProv,
+                      ),
+                      const SizedBox(width: 4),
+                      _buildTabItem(
+                        PinjamanProvider.tabSiapDiambil,
+                        'Siap Diambil',
+                        readyCount,
+                        pinjamanProv,
+                      ),
+                      const SizedBox(width: 4),
+                      _buildTabItem(
+                        PinjamanProvider.tabDipinjam,
+                        'Sedang Dipinjam',
+                        activeCount,
+                        pinjamanProv,
+                      ),
+                      const SizedBox(width: 4),
+                      _buildTabItem(
+                        PinjamanProvider.tabRiwayat,
+                        'Riwayat Selesai',
+                        historyCount,
+                        pinjamanProv,
+                      ),
+                      const SizedBox(width: 4),
+                      _buildTabItem(
+                        PinjamanProvider.tabDenda,
+                        'Denda & Telat',
+                        dendaCount,
+                        pinjamanProv,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
 
               // Tab View Content
-              if (pinjamanProv.selectedTab == 0) ...[
+              if (pinjamanProv.selectedTab ==
+                  PinjamanProvider.tabPengajuan) ...[
+                if (pinjamanProv.bookingLoans.isEmpty)
+                  _buildEmptyState('Belum ada pengajuan peminjaman.')
+                else
+                  for (final loan in pinjamanProv.bookingLoans) ...[
+                    _buildActiveLoanCard(loan, pinjamanProv),
+                    const SizedBox(height: 14),
+                  ],
+              ] else if (pinjamanProv.selectedTab ==
+                  PinjamanProvider.tabSiapDiambil) ...[
+                if (pinjamanProv.readyLoans.isEmpty)
+                  _buildEmptyState('Tidak ada buku yang siap diambil.')
+                else
+                  for (final loan in pinjamanProv.readyLoans) ...[
+                    _buildActiveLoanCard(loan, pinjamanProv),
+                    const SizedBox(height: 14),
+                  ],
+              ] else if (pinjamanProv.selectedTab ==
+                  PinjamanProvider.tabDipinjam) ...[
                 if (pinjamanProv.activeLoans.isEmpty)
                   _buildEmptyState('Tidak ada buku yang sedang dipinjam.')
                 else
@@ -753,7 +1104,8 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                     _buildActiveLoanCard(loan, pinjamanProv),
                     const SizedBox(height: 14),
                   ],
-              ] else if (pinjamanProv.selectedTab == 1) ...[
+              ] else if (pinjamanProv.selectedTab ==
+                  PinjamanProvider.tabRiwayat) ...[
                 if (pinjamanProv.historyLoans.isEmpty)
                   _buildEmptyState('Belum ada riwayat buku yang dikembalikan.')
                 else
@@ -771,14 +1123,20 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
     );
   }
 
-  Widget _buildTabItem(int index, String label, int count, PinjamanProvider provider) {
+  Widget _buildTabItem(
+    int index,
+    String label,
+    int count,
+    PinjamanProvider provider,
+  ) {
     final isSelected = provider.selectedTab == index;
-    return Expanded(
+    return SizedBox(
+      width: 112,
       child: GestureDetector(
         onTap: () => provider.setTab(index),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
             color: isSelected ? AppTheme.primaryNavy : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
@@ -794,6 +1152,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 2),
               Container(
@@ -846,6 +1205,8 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
 
   Widget _buildActiveLoanCard(Peminjaman loan, PinjamanProvider provider) {
     final isHampirTenggat = loan.isHampirTenggat;
+    final isReady = loan.isBookingSiapDiambil;
+    final isWaiting = loan.isMenungguAmbil;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -853,8 +1214,12 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isHampirTenggat ? const Color(0xFFFDE68A) : const Color(0xFFEEF2F6),
-          width: isHampirTenggat ? 1.5 : 1,
+          color: isHampirTenggat
+              ? const Color(0xFFFDE68A)
+              : isReady
+              ? const Color(0xFFA7F3D0)
+              : const Color(0xFFEEF2F6),
+          width: isHampirTenggat || isReady ? 1.5 : 1,
         ),
         boxShadow: [
           BoxShadow(
@@ -888,14 +1253,22 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 ),
               ] else if (loan.isMenungguAmbil) ...[
                 CustomBadge(
-                  label: loan.isBookingSiapDiambil ? 'Siap Diambil' : 'Dalam Pengajuan',
-                  type: loan.isBookingSiapDiambil ? BadgeType.tersedia : BadgeType.tag,
+                  label: loan.isBookingSiapDiambil
+                      ? 'Siap Diambil'
+                      : 'Dalam Pengajuan',
+                  type: loan.isBookingSiapDiambil
+                      ? BadgeType.tersedia
+                      : BadgeType.tag,
                   fontSize: 10,
                 ),
               ] else ...[
                 CustomBadge(
-                  label: isHampirTenggat ? 'Hampir Tenggat (< 5 Jam)' : 'Sisa ${loan.sisaHari} Hari',
-                  type: isHampirTenggat ? BadgeType.warning : BadgeType.tersedia,
+                  label: isHampirTenggat
+                      ? 'Hampir Tenggat (< 5 Jam)'
+                      : 'Sisa ${loan.sisaHari} Hari',
+                  type: isHampirTenggat
+                      ? BadgeType.warning
+                      : BadgeType.tersedia,
                   fontSize: 10,
                 ),
               ],
@@ -914,12 +1287,21 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFB45309)),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: Color(0xFFB45309),
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Peringatan: Kurang dari 5 jam lagi batas pengembalian! Anda bisa kembalikan sekarang dengan foto bukti di perpustakaan.',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF92400E), height: 1.3),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF92400E),
+                        height: 1.3,
+                      ),
                     ),
                   ),
                 ],
@@ -939,7 +1321,11 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.hourglass_top_rounded, size: 20, color: Color(0xFF6366F1)),
+                  const Icon(
+                    Icons.hourglass_top_rounded,
+                    size: 20,
+                    color: Color(0xFF6366F1),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -947,12 +1333,20 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       children: [
                         const Text(
                           'Bukti Terkirim — Menunggu Konfirmasi Admin',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF3730A3)),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF3730A3),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Anda telah mengunggah foto bukti pengembalian. Admin akan memverifikasi segera. Anda dapat membatalkan jika ingin mengubah bukti.',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF4338CA), height: 1.3),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF4338CA),
+                            height: 1.3,
+                          ),
                         ),
                       ],
                     ),
@@ -1016,84 +1410,183 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
           ),
           const SizedBox(height: 14),
 
-          // Dates & Progress Container
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          // Informasi pengajuan atau progres peminjaman
+          if (isWaiting)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Rencana Ambil',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            loan.tanggalAmbil ?? loan.tanggalPinjam,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text(
+                            'Status',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isReady ? 'Siap diambil' : 'Menunggu disiapkan',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isReady
+                                  ? AppTheme.mintGreen
+                                  : AppTheme.primaryNavy,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (isReady) ...[
+                    const SizedBox(height: 10),
+                    const Row(
                       children: [
-                        const Text(
-                          'Tgl Pinjam',
-                          style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted),
+                        Icon(
+                          Icons.storefront_rounded,
+                          size: 15,
+                          color: AppTheme.mintGreen,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          loan.tanggalPinjam,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Batas Kembali',
-                          style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          loan.tanggalJatuhTempo,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryNavy,
+                        SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Silakan ambil buku di perpustakaan sesuai tanggal rencana ambil.',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF047857),
+                              height: 1.3,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Progress Waktu Pinjam',
-                      style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted),
-                    ),
-                    Text(
-                      '${loan.hariBerjalan} dari ${loan.durasiHariTotal} hari (${loan.persentaseInt}%)',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textDark,
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Tgl Pinjam',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            loan.tanggalPinjam,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text(
+                            'Batas Kembali',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            loan.tanggalJatuhTempo,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.primaryNavy,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Progress Waktu Pinjam',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: AppTheme.textMuted,
+                        ),
+                      ),
+                      Text(
+                        '${loan.hariBerjalan} dari ${loan.durasiHariTotal} hari (${loan.persentaseInt}%)',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: LinearProgressIndicator(
+                      value: loan.persentaseWaktu,
+                      minHeight: 6,
+                      backgroundColor: const Color(0xFFE2E8F0),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppTheme.primaryNavy,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: loan.persentaseWaktu,
-                    minHeight: 6,
-                    backgroundColor: const Color(0xFFE2E8F0),
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryNavy),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           const SizedBox(height: 12),
 
           // Action Buttons: Seimbang & Proporsional
@@ -1106,17 +1599,26 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   child: SizedBox(
                     height: 40,
                     child: OutlinedButton.icon(
-                      onPressed: () => provider.batalkanBuktiKembalikan(loan.id),
+                      onPressed: () =>
+                          provider.batalkanBuktiKembalikan(loan.id),
                       icon: const Icon(Icons.edit_rounded, size: 16),
                       label: const Text(
                         'Batalkan & Unggah Ulang',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.primaryNavy,
-                        side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+                        side: const BorderSide(
+                          color: Color(0xFFCBD5E1),
+                          width: 1.2,
+                        ),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
@@ -1134,13 +1636,18 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       icon: const Icon(Icons.camera_alt_outlined, size: 16),
                       label: const Text(
                         'Kembalikan',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0D9488),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         elevation: 0,
                       ),
                     ),
@@ -1156,13 +1663,21 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                         icon: const Icon(Icons.autorenew_rounded, size: 16),
                         label: const Text(
                           '+1 Hari',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppTheme.primaryNavy,
-                          side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+                          side: const BorderSide(
+                            color: Color(0xFFCBD5E1),
+                            width: 1.2,
+                          ),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                       ),
                     ),
@@ -1182,13 +1697,24 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       icon: const Icon(Icons.cancel_rounded, size: 16),
                       label: const Text(
                         'Batalkan Pengajuan',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.dangerRed,
-                        side: const BorderSide(color: AppTheme.dangerRed, width: 1.2),
-                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        side: const BorderSide(
+                          color: AppTheme.dangerRed,
+                          width: 1.2,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 10,
+                          horizontal: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                       ),
                     ),
                   ),
@@ -1196,34 +1722,47 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 ],
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: loan.isBookingSiapDiambil ? const Color(0xFFE6F7F0) : AppTheme.softBlueBackground,
+                    color: loan.isBookingSiapDiambil
+                        ? const Color(0xFFE6F7F0)
+                        : AppTheme.softBlueBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: loan.isBookingSiapDiambil ? const Color(0xFFB9F0D8) : const Color(0xFFDCEBFA),
+                      color: loan.isBookingSiapDiambil
+                          ? const Color(0xFFB9F0D8)
+                          : const Color(0xFFDCEBFA),
                     ),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        loan.isBookingSiapDiambil ? Icons.storefront_rounded : Icons.schedule_rounded,
+                        loan.isBookingSiapDiambil
+                            ? Icons.storefront_rounded
+                            : Icons.schedule_rounded,
                         size: 16,
-                        color: loan.isBookingSiapDiambil ? AppTheme.mintGreen : AppTheme.primaryNavy,
+                        color: loan.isBookingSiapDiambil
+                            ? AppTheme.mintGreen
+                            : AppTheme.primaryNavy,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
                           loan.isBookingSiapDiambil
-                              ? 'Siap Diambil Hari Ini di Perpustakaan'
-                              : 'Jadwal Ambil: ${loan.tanggalAmbil ?? loan.tanggalPinjam}',
+                              ? 'Buku siap diambil di perpustakaan (rencana: ${loan.tanggalAmbil ?? loan.tanggalPinjam})'
+                              : 'Menunggu petugas menyiapkan buku (rencana ambil: ${loan.tanggalAmbil ?? loan.tanggalPinjam})',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
-                            color: loan.isBookingSiapDiambil ? const Color(0xFF065F46) : AppTheme.primaryNavy,
+                            color: loan.isBookingSiapDiambil
+                                ? const Color(0xFF065F46)
+                                : AppTheme.primaryNavy,
                           ),
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -1247,20 +1786,36 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogStateContext, setDialogState) => AlertDialog(
-          title: Text(loan.rating == null ? 'Beri rating buku' : 'Ubah rating buku'),
+          title: Text(
+            loan.rating == null ? 'Beri rating buku' : 'Ubah rating buku',
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Wrap(alignment: WrapAlignment.center, spacing: 8, children: List.generate(5, (index) => IconButton(
-                  onPressed: submitting ? null : () => setDialogState(() => rating = index + 1),
-                  icon: Icon(index < rating ? Icons.star : Icons.star_border, color: Colors.amber),
-                ))),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  children: List.generate(
+                    5,
+                    (index) => IconButton(
+                      onPressed: submitting
+                          ? null
+                          : () => setDialogState(() => rating = index + 1),
+                      icon: Icon(
+                        index < rating ? Icons.star : Icons.star_border,
+                        color: Colors.amber,
+                      ),
+                    ),
+                  ),
+                ),
                 TextField(
                   controller: komentar,
                   maxLines: 2,
                   enabled: !submitting,
-                  decoration: const InputDecoration(labelText: 'Komentar (opsional)'),
+                  decoration: const InputDecoration(
+                    labelText: 'Komentar (opsional)',
+                  ),
                 ),
               ],
             ),
@@ -1289,7 +1844,11 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       }
                       messenger.showSnackBar(
                         SnackBar(
-                          content: Text(ok ? 'Rating berhasil disimpan' : (provider.error ?? 'Gagal menyimpan rating')),
+                          content: Text(
+                            ok
+                                ? 'Rating berhasil disimpan'
+                                : (provider.error ?? 'Gagal menyimpan rating'),
+                          ),
                         ),
                       );
                     },
@@ -1341,7 +1900,11 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       child: Text(
                         loan.trxId,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textMuted),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textMuted,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -1349,9 +1912,11 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       label: dibatalkan
                           ? 'Pengajuan Dibatalkan'
                           : kedaluwarsa
-                              ? 'Pengajuan Kedaluwarsa'
-                              : 'Dikembalikan',
-                      type: reservasiTidakAktif ? BadgeType.warning : BadgeType.tersedia,
+                          ? 'Pengajuan Kedaluwarsa'
+                          : 'Dikembalikan',
+                      type: reservasiTidakAktif
+                          ? BadgeType.warning
+                          : BadgeType.tersedia,
                       fontSize: 10,
                     ),
                   ],
@@ -1361,17 +1926,27 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   loan.judulBuku,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textDark,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   loan.pengarang,
-                  style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppTheme.textMuted,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 if (!reservasiTidakAktif && loan.isKembaliMandiri) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFFCCFBF1),
                       borderRadius: BorderRadius.circular(6),
@@ -1379,11 +1954,19 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.camera_alt_rounded, size: 11, color: Color(0xFF0F766E)),
+                        Icon(
+                          Icons.camera_alt_rounded,
+                          size: 11,
+                          color: Color(0xFF0F766E),
+                        ),
                         SizedBox(width: 4),
                         Text(
                           'Kembali Mandiri di Perpustakaan (Bukti Valid)',
-                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0F766E),
+                          ),
                         ),
                       ],
                     ),
@@ -1393,12 +1976,14 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 Text(
                   reservasiTidakAktif
                       ? dibatalkan
-                          ? 'Reservasi dibatalkan • stok dikembalikan otomatis'
-                          : 'Reservasi kedaluwarsa • stok dikembalikan otomatis'
+                            ? 'Reservasi dibatalkan • stok dikembalikan otomatis'
+                            : 'Reservasi kedaluwarsa • stok dikembalikan otomatis'
                       : 'Dipinjam ${loan.tanggalPinjam} • Dikembalikan tepat waktu',
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: reservasiTidakAktif ? const Color(0xFFB45309) : const Color(0xFF047857),
+                    color: reservasiTidakAktif
+                        ? const Color(0xFFB45309)
+                        : const Color(0xFF047857),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1406,8 +1991,15 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: () => _showRatingDialog(loan),
-                    icon: Icon(loan.rating == null ? Icons.star_border : Icons.edit_outlined, size: 16),
-                    label: Text(loan.rating == null ? 'Beri rating' : 'Ubah rating'),
+                    icon: Icon(
+                      loan.rating == null
+                          ? Icons.star_border
+                          : Icons.edit_outlined,
+                      size: 16,
+                    ),
+                    label: Text(
+                      loan.rating == null ? 'Beri rating' : 'Ubah rating',
+                    ),
                   ),
                 ],
               ],
@@ -1433,13 +2025,21 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
             SizedBox(height: 12),
             Text(
               'Status Bebas Denda',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textDark),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textDark,
+              ),
             ),
             SizedBox(height: 6),
             Text(
               'Hebat! Anda selalu mengembalikan buku tepat waktu dan tidak memiliki catatan denda keterlambatan aktif.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppTheme.textMuted, height: 1.4),
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.textMuted,
+                height: 1.4,
+              ),
             ),
           ],
         ),

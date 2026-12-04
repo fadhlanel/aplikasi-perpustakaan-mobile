@@ -14,7 +14,7 @@ Antarmuka pengguna (UI/UX) dirancang dan direkayasa secara presisi mengacu 100% 
 | **2** | **Login Screen** | Hero banner foto perpustakaan modern dengan gradient overlay, label *"PustakaDigital SMK Negeri 6 Jember"*, heading *"Selamat Datang Kembali!"*, kartu putih rounded, tab pill *"Masuk dengan NIS atau Nomor Anggota"*, form NIS & PIN dengan toggle visibility sandi, checkbox *"Ingat Saya"*, tautan *"Lupa PIN / Butuh Bantuan?"*, dan tombol utama *"Masuk"*. |
 | **3** | **Beranda (Home)** | Header identitas logo + lonceng + avatar, kartu sapaan siswa (*Hai, Muhammad Irsyadul I.*, badge *Anggota Aktif*, *NIS 2122.10.490 • XII RPL 3*), bar pencarian dengan filter slider, kartu gradient *"STATUS PEMINJAMAN ANDA"* (buku aktif, countdown jatuh tempo, progress bar sisa hari, link perpanjangan), filter chip kategori (dinamis dari API, tap untuk filter), carousel horizontal *"Rekomendasi Terpopuler (Top 10)"*, dan grid 2-kolom *"Koleksi Terbaru Ditambahkan"*. |
 | **4** | **Detail Buku** | Cover hero elevasi 3D, judul lengkap, nama penulis berikon toga, rating sivitas (4.8 • 128 ulasan), tag chips metadata (*RPL / Software*, *Indonesia*, *Tahun 2023*, DDC Code), kartu ketersediaan stok warna hijau mint dengan progress bar ketersediaan, kartu lokasi penempatan rak biru muda dengan tombol *"Peta"*, segmented control tab (*Sinopsis*, *Detail Metadata*, *Ulasan*), 4 checklist pill keunggulan, rekomendasi buku terkait di rak yang sama, dan sticky bottom bar (*Tanya Pustakawan via WhatsApp* + *Reservasi Pinjam*). |
-| **5** | **Pinjaman Saya** | Header brand, kartu kebijakan peminjaman berbadge *"Kuota 1/3"* (maksimal 3 eksemplar, 7 hari kalender), segmented filter pills (*Sedang Dipinjam*, *Riwayat Selesai*, *Denda & Telat*), kartu transaksi peminjaman (TRX ID, cover, chip kategori, judul, pengarang, lokasi rak, box tanggal pinjam & batas kembali, progress bar waktu pinjam persentase), serta tombol aksi *"Ajukan Perpanjangan Waktu (+7 Hari)"* dengan dialog konfirmasi. |
+| **5** | **Pinjaman Saya** | Header brand, kartu kebijakan peminjaman berbadge *"Kuota 1/3"* (maksimal 3 eksemplar, 7 hari kalender), lima filter pill yang dapat digeser horizontal (*Dalam Pengajuan*, *Siap Diambil*, *Sedang Dipinjam*, *Riwayat Selesai*, *Denda & Telat*) lengkap dengan jumlah transaksi, kartu transaksi yang menyesuaikan status (rencana ambil untuk pengajuan, instruksi pengambilan untuk buku siap diambil, progress waktu untuk peminjaman aktif), serta tombol aksi *"Ajukan Perpanjangan Waktu"* dengan dialog konfirmasi. |
 | **6** | **Profil Siswa** | Header brand, kartu profil siswa berbadge centang terverifikasi (*Muhammad Irsyadul I.*, *NIS*, asal sekolah, badge penghargaan *Peminjam Teladan*), 3 kartu statistik metrik (*12 Buku Pernah Dibaca*, *1 Buku Sedang Aktif*, *0 Denda & Sanksi*), banner pengingat tenggat jatuh tempo buku aktif (*Tenggat 3 Hari Lagi*), kelompok menu *"AKTIVITAS & PREFERENSI"*, kelompok menu *"PUSAT BANTUAN & PENGATURAN"* (termasuk tombol *Hubungi Pustakawan via WhatsApp*), serta tombol *"Keluar Akun"* dengan konfirmasi reset sesi. |
 
 ---
@@ -159,21 +159,21 @@ flutter run
 
 ### 4. Peminjaman & Perpanjangan
 - Tampilkan status peminjaman aktif (kartu gradient dengan countdown)
+- Alur pengajuan: buku masuk *Dalam Pengajuan* → petugas menyiapkan → *Siap Diambil* → petugas menyerahkan → *Sedang Dipinjam* → *Riwayat Selesai*
 - Tombol perpanjang → `POST /api/v1/peminjaman/{id}/perpanjang` (+7 hari)
-- Riwayat peminjaman: Sedang Dipinjam, Selesai, Denda & Telat
+- Notifikasi dalam aplikasi: banner buku siap diambil, peringatan kurang dari 5 jam sebelum jatuh tempo, dan badge lonceng di Beranda
 
 ### 5. WhatsApp Integration (Hubungi Pustakawan)
 - Endpoint `GET /api/v1/config` mengembalikan:
   ```json
   {
-    "whatsapp_admin": "+6282345678901",
-    "template_wa": "Halo {nama}, NIS {nis} kelas {kelas}. Saya ingin bertanya tentang buku..."
+    "whatsapp_nomor": "087873387908",
+    "whatsapp_template": "Halo Pustakawan, saya {nama} (NIS: {nis}) ingin bertanya perihal layanan perpustakaan."
   }
   ```
-- Button "Hubungi Pustakawan" → buka WhatsApp dengan URL:
-  ```
-  https://wa.me/<nomor>?text=<encoded-pesan>
-  ```
+- Nomor dinormalisasi ke format internasional (`08...` → `628...`) sebelum dipakai.
+- Button "Hubungi Pustakawan" → coba `whatsapp://send?phone=<nomor>&text=<encoded-pesan>`, lalu fallback ke `https://wa.me/<nomor>?text=<encoded-pesan>`.
+- Jika WhatsApp tidak dapat dibuka, pesan disalin ke clipboard agar dapat dikirim manual.
 - Gunakan package: `url_launcher`
 
 ### 6. Profil Siswa & Statistik
@@ -192,8 +192,8 @@ Response:
 {
   "nama_sekolah": "SMK Negeri 6 Jember",
   "nama_perpustakaan": "Perpustakaan SMK Negeri 6 Jember",
-  "whatsapp_admin": "+6282345678901",
-  "template_wa": "Halo {nama}, NIS {nis} kelas {kelas}. ...",
+  "whatsapp_nomor": "087873387908",
+  "whatsapp_template": "Halo Pustakawan, saya {nama} (NIS: {nis}) ingin bertanya perihal layanan perpustakaan.",
   "durasi_peminjaman": 7,
   "batas_buku": 3,
   "durasi_perpanjangan": 7
@@ -293,7 +293,7 @@ dependencies:
 
 ### WhatsApp button tidak buka
 - Verify paket `url_launcher` di pubspec.yaml
-- Check nomor WhatsApp format: `+62...` (international)
+- Check nomor WhatsApp format: `08...`, `628...`, atau `+62...` (otomatis dinormalisasi)
 - Android: Pastikan WhatsApp app terinstall di perangkat
 
 ### Gradle build error

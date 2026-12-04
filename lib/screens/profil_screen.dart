@@ -486,6 +486,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
   void _showNotificationSettingsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -499,8 +501,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
             return SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Center(
@@ -522,12 +525,14 @@ class _ProfilScreenState extends State<ProfilScreen> {
                           size: 22,
                         ),
                         SizedBox(width: 10),
-                        Text(
-                          'Pengingat Jatuh Tempo Buku',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textDark,
+                        Expanded(
+                          child: Text(
+                            'Pengingat Jatuh Tempo Buku',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textDark,
+                            ),
                           ),
                         ),
                       ],
@@ -605,10 +610,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
-                      height: 46,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryNavy,
+                          minimumSize: const Size.fromHeight(46),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -634,6 +639,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             );
@@ -1298,6 +1304,12 @@ class _ProfilScreenState extends State<ProfilScreen> {
     final profile = auth.profile;
     final activeLoans = pinjaman.activeLoans;
     final activeLoan = activeLoans.isNotEmpty ? activeLoans.first : null;
+    final readyLoan = pinjaman.readyLoans.isNotEmpty
+        ? pinjaman.readyLoans.first
+        : null;
+    final waitingLoan =
+        readyLoan ??
+        (pinjaman.bookingLoans.isNotEmpty ? pinjaman.bookingLoans.first : null);
 
     return Scaffold(
       backgroundColor: isDark ? AppTheme.darkBackground : AppTheme.background,
@@ -1625,7 +1637,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     Expanded(
                       child: _buildStatCard(
                         icon: Icons.calendar_month_rounded,
-                        value: '${activeLoans.length}',
+                        value: '${pinjaman.allActiveLoans.length}',
                         label: 'Buku Sedang\nAktif',
                         iconBg: const Color(0xFFECFDF5),
                         iconColor: AppTheme.mintGreen,
@@ -1790,12 +1802,20 @@ class _ProfilScreenState extends State<ProfilScreen> {
                           decoration: BoxDecoration(
                             color: isDark
                                 ? const Color(0xFF064E3B)
-                                : const Color(0xFFECFDF5),
+                                : waitingLoan != null
+                                    ? const Color(0xFFEFF6FF)
+                                    : const Color(0xFFECFDF5),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(
-                            Icons.check_circle_outline_rounded,
-                            color: AppTheme.mintGreen,
+                          child: Icon(
+                            waitingLoan != null
+                                ? (readyLoan != null
+                                    ? Icons.storefront_rounded
+                                    : Icons.hourglass_top_rounded)
+                                : Icons.check_circle_outline_rounded,
+                            color: waitingLoan != null
+                                ? AppTheme.accentBlue
+                                : AppTheme.mintGreen,
                             size: 24,
                           ),
                         ),
@@ -1805,7 +1825,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Tidak Ada Pinjaman Aktif',
+                                waitingLoan != null
+                                    ? (readyLoan != null
+                                        ? 'Buku Siap Diambil'
+                                        : 'Pengajuan Sedang Diproses')
+                                    : 'Tidak Ada Pinjaman Aktif',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -1815,9 +1839,13 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              const Text(
-                                'Semua buku telah dikembalikan tepat waktu.',
-                                style: TextStyle(
+                              Text(
+                                waitingLoan != null
+                                    ? (readyLoan != null
+                                        ? 'Ambil di perpustakaan pada ${readyLoan.tanggalAmbil ?? readyLoan.tanggalPinjam}.'
+                                        : 'Menunggu petugas menyiapkan buku.')
+                                    : 'Semua buku telah dikembalikan tepat waktu.',
+                                style: const TextStyle(
                                   fontSize: 11,
                                   color: AppTheme.textMuted,
                                 ),

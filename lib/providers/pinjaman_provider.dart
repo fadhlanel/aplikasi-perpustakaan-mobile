@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import '../core/api_client.dart';
 import '../core/offline_cache.dart';
@@ -16,20 +15,51 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
   static const _pollInterval = Duration(seconds: 3);
 
-  int selectedTab = 0; // 0: Sedang Dipinjam, 1: Riwayat Selesai, 2: Denda & Telat
+  int selectedTab =
+      0; // 0: Dalam Pengajuan, 1: Siap Diambil, 2: Sedang Dipinjam, 3: Riwayat, 4: Denda
   bool loading = false;
   String? error;
 
+  static const int tabPengajuan = 0;
+  static const int tabSiapDiambil = 1;
+  static const int tabDipinjam = 2;
+  static const int tabRiwayat = 3;
+  static const int tabDenda = 4;
+
+  List<Peminjaman> bookingLoans = <Peminjaman>[];
+  List<Peminjaman> readyLoans = <Peminjaman>[];
   List<Peminjaman> activeLoans = <Peminjaman>[];
   List<Peminjaman> historyLoans = <Peminjaman>[];
   List<Peminjaman> dendaLoans = <Peminjaman>[];
+
+  List<Peminjaman> get allActiveLoans => [
+    ...bookingLoans,
+    ...readyLoans,
+    ...activeLoans,
+  ];
+
+  List<Peminjaman> get siapDiambilLoans => readyLoans;
+
+  bool get hasNotifications =>
+      readyLoans.isNotEmpty || hampirTenggatLoans.isNotEmpty;
+
+  /// Buku yang ditampilkan pada kartu ringkas Beranda.
+  Peminjaman? get currentLoan {
+    if (readyLoans.isNotEmpty) return readyLoans.first;
+    final nearDue = hampirTenggatLoans;
+    if (nearDue.isNotEmpty) return nearDue.first;
+    if (activeLoans.isNotEmpty) return activeLoans.first;
+    if (bookingLoans.isNotEmpty) return bookingLoans.first;
+    return null;
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       fetchApiLoans();
       _startPolling();
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
       _timer?.cancel();
     }
   }
@@ -47,6 +77,8 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void clear() {
+    bookingLoans = [];
+    readyLoans = [];
     activeLoans = [];
     historyLoans = [];
     dendaLoans = [];
@@ -183,14 +215,17 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     try {
       final durasi = durasiHari.clamp(1, 7);
-      await ApiClient.postJson('/peminjaman', body: {
-        'buku_id': buku.id,
-        'nis': nis,
-        'nama_peminjam': nama,
-        'tanggal_ambil': tanggalAmbil,
-        'durasi_hari': durasi,
-        'mode': mode,
-      });
+      await ApiClient.postJson(
+        '/peminjaman',
+        body: {
+          'buku_id': buku.id,
+          'nis': nis,
+          'nama_peminjam': nama,
+          'tanggal_ambil': tanggalAmbil,
+          'durasi_hari': durasi,
+          'mode': mode,
+        },
+      );
     } on ApiException catch (e) {
       if (!e.isNetworkError) {
         // Error HTTP (4xx/5xx): jangan buat pinjaman lokal, tampilkan pesan.
@@ -210,13 +245,15 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     final now = DateTime.now();
-    final jamStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final jamStr =
+        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
     final jatuhTempoDt = now.add(Duration(days: durasiHari));
-    final jatuhTempoStr = '${jatuhTempoDt.day.toString().padLeft(2, '0')}/${jatuhTempoDt.month.toString().padLeft(2, '0')}/${jatuhTempoDt.year}';
+    final jatuhTempoStr =
+        '${jatuhTempoDt.day.toString().padLeft(2, '0')}/${jatuhTempoDt.month.toString().padLeft(2, '0')}/${jatuhTempoDt.year}';
 
     final newLoan = Peminjaman(
       id: DateTime.now().millisecondsSinceEpoch,
-      trxId: 'TRX-2024-${1100 + activeLoans.length + 1}',
+      trxId: 'TRX-2024-${1100 + allActiveLoans.length + 1}',
       namaPeminjam: nama,
       nis: nis,
       bukuId: buku.id,
@@ -225,11 +262,11 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
       kategoriNama: 'Informatika / ${buku.namaKategori}',
       tanggalPinjam: tanggalAmbil ?? 'Hari ini ($jamStr WIB)',
       tanggalJatuhTempo: tanggalAmbil ?? jatuhTempoStr,
-      status: 'dipinjam',
+      status: mode == 'booking' ? 'booking' : 'dipinjam',
       sisaHari: durasiHari,
       hariBerjalan: 0,
       durasiHariTotal: durasiHari,
-      bisaPerpanjang: true,
+      bisaPerpanjang: mode != 'booking',
       jamPinjam: jamStr,
       sisaJam: durasiHari * 24,
       isHampirTenggat: false,
@@ -237,7 +274,11 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
       isBooking: mode == 'booking',
     );
 
-    activeLoans = [newLoan, ...activeLoans];
+    if (mode == 'booking') {
+      bookingLoans = [newLoan, ...bookingLoans];
+    } else {
+      activeLoans = [newLoan, ...activeLoans];
+    }
     loading = false;
     notifyListeners();
     return true;
@@ -255,10 +296,15 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     try {
-      await ApiClient.postJson('/peminjaman/$peminjamanId/upload-bukti', body: {
-        if (base64Foto != null && base64Foto.isNotEmpty) 'foto_bukti': base64Foto,
-        'catatan': catatan ?? 'Dikembalikan mandiri oleh siswa di perpustakaan',
-      });
+      await ApiClient.postJson(
+        '/peminjaman/$peminjamanId/upload-bukti',
+        body: {
+          if (base64Foto != null && base64Foto.isNotEmpty)
+            'foto_bukti': base64Foto,
+          'catatan':
+              catatan ?? 'Dikembalikan mandiri oleh siswa di perpustakaan',
+        },
+      );
     } on ApiException catch (e) {
       loading = false;
       error = e.message;
@@ -318,11 +364,16 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
       return false;
     }
     try {
-      final response = await ApiClient.postJson('/peminjaman/$peminjamanId/perpanjang', body: {'durasi_hari': days});
+      final response = await ApiClient.postJson(
+        '/peminjaman/$peminjamanId/perpanjang',
+        body: {'durasi_hari': days},
+      );
       final data = response['data'];
       if (data is Map<String, dynamic>) {
         final updated = Peminjaman.fromJson(data);
-        activeLoans = activeLoans.map((item) => item.id == peminjamanId ? updated : item).toList();
+        activeLoans = activeLoans
+            .map((item) => item.id == peminjamanId ? updated : item)
+            .toList();
         notifyListeners();
         return true;
       }
@@ -340,7 +391,10 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     bool success = false;
     activeLoans = activeLoans.map((loan) {
-      if (loan.id == peminjamanId && loan.bisaPerpanjang && days <= 1 && loan.durasiHariTotal < 7) {
+      if (loan.id == peminjamanId &&
+          loan.bisaPerpanjang &&
+          days <= 1 &&
+          loan.durasiHariTotal < 7) {
         success = true;
         return loan.perpanjangSatuHari();
       }
@@ -359,12 +413,18 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final response = await ApiClient.postJson(
         '/peminjaman/$peminjamanId/rating',
-        body: {'rating': rating, if (komentar != null && komentar.trim().isNotEmpty) 'komentar': komentar.trim()},
+        body: {
+          'rating': rating,
+          if (komentar != null && komentar.trim().isNotEmpty)
+            'komentar': komentar.trim(),
+        },
       );
       final raw = response['data'];
       if (raw is Map<String, dynamic>) {
         final updated = Peminjaman.fromJson(raw);
-        historyLoans = historyLoans.map((item) => item.id == peminjamanId ? updated : item).toList();
+        historyLoans = historyLoans
+            .map((item) => item.id == peminjamanId ? updated : item)
+            .toList();
         notifyListeners();
       }
       return true;
@@ -376,12 +436,50 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void>? _fetchingLoans;
 
+  static String _ids(List<Peminjaman> loans) =>
+      loans.map((loan) => loan.id).join(',');
+
   // Fingerprint data untuk menghindari notifyListeners() kosong saat data identik
-  String _dataFingerprint() {
-    final activeIds = activeLoans.map((l) => l.id).toList();
-    final histIds = historyLoans.map((l) => l.id).toList();
-    final dendaIds = dendaLoans.map((l) => l.id).toList();
-    return '$activeIds|$histIds|$dendaIds|${error ?? ''}';
+  String _dataFingerprint() =>
+      '${_ids(bookingLoans)}|${_ids(readyLoans)}|${_ids(activeLoans)}|'
+      '${_ids(historyLoans)}|${_ids(dendaLoans)}|${error ?? ''}';
+
+  String _fingerprintOf(_LoanBuckets buckets) =>
+      '${_ids(buckets.pengajuan)}|${_ids(buckets.siapDiambil)}|'
+      '${_ids(buckets.dipinjam)}|${_ids(buckets.riwayat)}||';
+
+  _LoanBuckets _classifyLoans(List<Peminjaman> parsed) {
+    final pengajuan = <Peminjaman>[];
+    final siapDiambil = <Peminjaman>[];
+    final dipinjam = <Peminjaman>[];
+    final riwayat = <Peminjaman>[];
+
+    for (final loan in parsed) {
+      if (loan.sudahDikembalikan || loan.isReservasiTidakAktif) {
+        riwayat.add(loan);
+      } else if (loan.isBookingSiapDiambil) {
+        siapDiambil.add(loan);
+      } else if (loan.isDalamPengajuan) {
+        pengajuan.add(loan);
+      } else {
+        dipinjam.add(loan);
+      }
+    }
+
+    return _LoanBuckets(
+      pengajuan: pengajuan,
+      siapDiambil: siapDiambil,
+      dipinjam: dipinjam,
+      riwayat: riwayat,
+    );
+  }
+
+  void _applyBuckets(_LoanBuckets buckets) {
+    bookingLoans = buckets.pengajuan;
+    readyLoans = buckets.siapDiambil;
+    activeLoans = buckets.dipinjam;
+    historyLoans = buckets.riwayat;
+    dendaLoans = <Peminjaman>[];
   }
 
   Future<void> fetchApiLoans() {
@@ -404,40 +502,51 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
             .map(Peminjaman.fromJson)
             .toList();
 
-        final newActive = parsed
-            .where((p) => !p.sudahDikembalikan && !p.isReservasiTidakAktif)
-            .toList();
-        final newHistory = parsed
-            .where((p) => p.sudahDikembalikan || p.isReservasiTidakAktif)
-            .toList();
-        final newDenda = <Peminjaman>[];
-
-        // Hanya notify jika data benar-benar berubah
-        if (_dataFingerprint() != '$newActive|$newHistory|$newDenda|') {
-          activeLoans = newActive;
-          historyLoans = newHistory;
-          dendaLoans = newDenda;
+        final buckets = _classifyLoans(parsed);
+        final target = _fingerprintOf(buckets);
+        final changed = _dataFingerprint() != target;
+        error = null;
+        if (changed) {
+          _applyBuckets(buckets);
           notifyListeners();
         }
       }
     } catch (_) {
       // Data lama tetap dipakai saat refresh gagal, termasuk saat polling.
-      if (activeLoans.isEmpty && historyLoans.isEmpty) {
+      final hasData =
+          bookingLoans.isNotEmpty ||
+          readyLoans.isNotEmpty ||
+          activeLoans.isNotEmpty ||
+          historyLoans.isNotEmpty;
+      if (!hasData) {
         final cached = await OfflineCache.getLoans();
         final list = cached?['data'];
         if (list is List) {
-          final parsed = list.whereType<Map<String, dynamic>>().map(Peminjaman.fromJson).toList();
-          final newActive = parsed.where((p) => !p.sudahDikembalikan && !p.isReservasiTidakAktif).toList();
-          final newHistory = parsed.where((p) => p.sudahDikembalikan || p.isReservasiTidakAktif).toList();
-          if (_dataFingerprint() != '$newActive|$newHistory|${error ?? ''}') {
-            activeLoans = newActive;
-            historyLoans = newHistory;
+          final parsed = list
+              .whereType<Map<String, dynamic>>()
+              .map(Peminjaman.fromJson)
+              .toList();
+          final buckets = _classifyLoans(parsed);
+          if (_dataFingerprint() != _fingerprintOf(buckets)) {
+            _applyBuckets(buckets);
             notifyListeners();
           }
         }
-      } else if (_dataFingerprint() != _dataFingerprint()) {
-        // fallback: cek apakah error/message berubah
       }
     }
   }
+}
+
+class _LoanBuckets {
+  const _LoanBuckets({
+    required this.pengajuan,
+    required this.siapDiambil,
+    required this.dipinjam,
+    required this.riwayat,
+  });
+
+  final List<Peminjaman> pengajuan;
+  final List<Peminjaman> siapDiambil;
+  final List<Peminjaman> dipinjam;
+  final List<Peminjaman> riwayat;
 }

@@ -16,14 +16,15 @@ class Peminjaman {
     this.jumlahPerpanjangan = 0,
     required this.status,
     this.rating,
-    this.sisaHari = 3,
+    this.sisaHari = 7,
     this.hariBerjalan = 0,
-    this.durasiHariTotal = 3,
+    this.durasiHariTotal = 7,
     this.bisaPerpanjang = true,
     this.jamPinjam,
     this.waktuJatuhTempo,
     this.sisaJam,
     this.isHampirTenggat = false,
+    this.terlambat = false,
     this.fotoBuktiUrl,
     this.tipeKembali,
     this.catatanKembali,
@@ -47,12 +48,17 @@ class Peminjaman {
         ? (json['pengembalian'] as Map<String, dynamic>)
         : null;
 
-    int durasiHariTotal = (json['durasi_hari_total'] as num?)?.toInt() ??
+    int durasiHariTotal =
+        (json['durasi_hari_total'] as num?)?.toInt() ??
         (json['durasi_pinjam'] as num?)?.toInt() ??
-        3;
+        7;
 
-    final tglPinjamDt = DateTime.tryParse(json['tanggal_pinjam']?.toString() ?? '');
-    final tglTempoDt = DateTime.tryParse(json['tanggal_jatuh_tempo']?.toString() ?? '');
+    final tglPinjamDt = DateTime.tryParse(
+      json['tanggal_pinjam']?.toString() ?? '',
+    );
+    final tglTempoDt = DateTime.tryParse(
+      json['tanggal_jatuh_tempo']?.toString() ?? '',
+    );
     if (tglPinjamDt != null && tglTempoDt != null) {
       final diff = tglTempoDt.difference(tglPinjamDt).inDays;
       if (diff > 0) {
@@ -62,12 +68,21 @@ class Peminjaman {
     final status = json['status']?.toString() ?? 'dipinjam';
     final statusReservasi = json['status_reservasi']?.toString();
     final sisaJam = (json['sisa_jam'] as num?)?.toInt();
-    final sisaHari = (json['sisa_hari'] as num?)?.toInt() ?? (status == 'dikembalikan' ? 0 : 7);
-    final isSiapDiambil = json['siap_diambil'] == true || statusReservasi == 'siap_diambil';
-    final isBooking = json['is_booking'] == true || statusReservasi == 'booking';
+    final sisaHari =
+        (json['sisa_hari'] as num?)?.toInt() ??
+        (status == 'dikembalikan' ? 0 : 7);
+    final isSiapDiambil =
+        json['siap_diambil'] == true || statusReservasi == 'siap_diambil';
+    final isBooking =
+        json['is_booking'] == true || statusReservasi == 'booking';
     final bisaBatalkanReservasi = json['bisa_batalkan_reservasi'] == true;
-    final isHampirTenggat = !isBooking && !isSiapDiambil && (json['hampir_tenggat'] == true ||
-        (status != 'dikembalikan' && ((sisaJam != null && sisaJam <= 5) || sisaHari <= 0)));
+    final terlambat = json['sudah_terlambat'] == true;
+    final isHampirTenggat =
+        !isBooking &&
+        !isSiapDiambil &&
+        status == 'dipinjam' &&
+        (json['hampir_tenggat'] == true ||
+            (sisaJam != null ? sisaJam <= 5 : sisaHari <= 0));
 
     final id = (json['id'] as num?)?.toInt() ?? 0;
     final trxId = json['trx_id']?.toString() ?? 'TRX-2024-${1090 + id}';
@@ -78,7 +93,8 @@ class Peminjaman {
       namaPeminjam: json['nama_peminjam']?.toString() ?? 'Muhammad Irsyadul I.',
       nis: json['nis']?.toString() ?? '2122.10.490',
       bukuId: (json['buku_id'] as num?)?.toInt() ?? 1,
-      judulBuku: buku?['judul']?.toString() ??
+      judulBuku:
+          buku?['judul']?.toString() ??
           json['judul_buku']?.toString() ??
           'Pemrograman Web & Mobile dengan Flutter',
       pengarang: penulis != null
@@ -87,32 +103,42 @@ class Peminjaman {
       kategoriNama: kategori != null
           ? 'Informatika / ${kategori['nama']}'
           : (json['kategori_nama']?.toString() ?? 'Informatika / 005.1'),
-      sampul: buku?['sampul_url']?.toString() ??
+      sampul:
+          buku?['sampul_url']?.toString() ??
           buku?['sampul']?.toString() ??
           json['sampul_url']?.toString() ??
           json['sampul']?.toString(),
       tanggalPinjam: json['tanggal_pinjam']?.toString() ?? 'Hari ini',
       tanggalAmbil: json['tanggal_ambil']?.toString(),
-      tanggalJatuhTempo: json['tanggal_jatuh_tempo']?.toString() ?? '7 Hari ke depan',
+      tanggalJatuhTempo:
+          json['tanggal_jatuh_tempo']?.toString() ?? '7 Hari ke depan',
       jumlahPerpanjangan: (json['jumlah_perpanjangan'] as num?)?.toInt() ?? 0,
       status: status,
       sisaHari: sisaHari,
       hariBerjalan: (json['hari_berjalan'] as num?)?.toInt() ?? 0,
-      durasiHariTotal: (json['durasi_hari_total'] as num?)?.toInt() ??
-          (json['durasi_pinjam'] as num?)?.toInt() ??
-          7,
-      bisaPerpanjang: json['bisa_perpanjang'] != false &&
-          status != 'dikembalikan' &&
+      durasiHariTotal: durasiHariTotal,
+      bisaPerpanjang:
+          json['bisa_perpanjang'] != false &&
+          status == 'dipinjam' &&
           !isBooking &&
-          json['sudah_terlambat'] != true,
-      rating: (json['ulasan'] is Map ? ((json['ulasan'] as Map)['rating'] as num?)?.toDouble() : null),
+          !isSiapDiambil &&
+          !terlambat,
+      rating: (json['ulasan'] is Map
+          ? ((json['ulasan'] as Map)['rating'] as num?)?.toDouble()
+          : null),
       jamPinjam: json['jam_pinjam']?.toString(),
       waktuJatuhTempo: json['waktu_jatuh_tempo']?.toString(),
       sisaJam: sisaJam,
       isHampirTenggat: isHampirTenggat,
-      fotoBuktiUrl: pengembalian?['foto_bukti_url']?.toString() ?? json['foto_bukti_url']?.toString(),
-      tipeKembali: pengembalian?['tipe_kembali']?.toString() ?? json['tipe_kembali']?.toString(),
-      catatanKembali: pengembalian?['catatan']?.toString() ?? json['catatan']?.toString(),
+      terlambat: terlambat,
+      fotoBuktiUrl:
+          pengembalian?['foto_bukti_url']?.toString() ??
+          json['foto_bukti_url']?.toString(),
+      tipeKembali:
+          pengembalian?['tipe_kembali']?.toString() ??
+          json['tipe_kembali']?.toString(),
+      catatanKembali:
+          pengembalian?['catatan']?.toString() ?? json['catatan']?.toString(),
       statusReservasi: statusReservasi,
       isBooking: isBooking,
       bisaBatalkanReservasi: bisaBatalkanReservasi,
@@ -168,6 +194,7 @@ class Peminjaman {
   final String? waktuJatuhTempo;
   final int? sisaJam;
   final bool isHampirTenggat;
+  final bool terlambat;
   final String? fotoBuktiUrl;
   final String? tipeKembali;
   final String? catatanKembali;
@@ -177,10 +204,14 @@ class Peminjaman {
   final bool buktiPendingKonfirmasi;
 
   bool get sudahDikembalikan => status == 'dikembalikan';
-  bool get isKembaliMandiri => sudahDikembalikan && (fotoBuktiUrl != null || tipeKembali == 'mandiri');
-  bool get isMenungguAmbil => isBooking || statusReservasi == 'siap_diambil';
+  bool get isKembaliMandiri =>
+      sudahDikembalikan && (fotoBuktiUrl != null || tipeKembali == 'mandiri');
+  bool get isDalamPengajuan =>
+      !isBookingSiapDiambil && (isBooking || status == 'booking');
+  bool get isMenungguAmbil => isDalamPengajuan || isBookingSiapDiambil;
   bool get isSedangDipinjam => status == 'dipinjam' && !isMenungguAmbil;
-  bool get sudahTerlambat => isSedangDipinjam && sisaHari < 0;
+  bool get sudahTerlambat =>
+      isSedangDipinjam && (terlambat || sisaHari < 0 || (sisaJam ?? 0) < 0);
 
   bool get isReservasiDibatalkan => statusReservasi == 'dibatalkan';
   bool get isReservasiExpired => statusReservasi == 'expired';
@@ -189,8 +220,9 @@ class Peminjaman {
   /// Reservasi siap diambil hanya setelah petugas menyiapkan buku (status dari backend).
   bool get isBookingSiapDiambil => statusReservasi == 'siap_diambil';
 
-  double get persentaseWaktu =>
-      durasiHariTotal > 0 ? (hariBerjalan / durasiHariTotal).clamp(0.0, 1.0) : 0.0;
+  double get persentaseWaktu => durasiHariTotal > 0
+      ? (hariBerjalan / durasiHariTotal).clamp(0.0, 1.0)
+      : 0.0;
   int get persentaseInt => (persentaseWaktu * 100).toInt();
 
   static String _tambahHariKeTanggal(String? tanggal, int hari) {
@@ -228,6 +260,10 @@ class Peminjaman {
       waktuJatuhTempo: waktuJatuhTempo,
       sisaJam: (sisaJam ?? 0) + 24,
       isHampirTenggat: false,
+      terlambat: terlambat,
+      statusReservasi: statusReservasi,
+      isBooking: isBooking,
+      bisaBatalkanReservasi: bisaBatalkanReservasi,
     );
   }
 
@@ -256,11 +292,14 @@ class Peminjaman {
       waktuJatuhTempo: waktuJatuhTempo,
       sisaJam: sisaJam,
       isHampirTenggat: false,
+      terlambat: terlambat,
       fotoBuktiUrl: fotoUrl ?? fotoBuktiUrl,
       tipeKembali: 'mandiri',
-      catatanKembali: catatan ?? 'Dikembalikan mandiri oleh siswa di perpustakaan',
+      catatanKembali:
+          catatan ?? 'Dikembalikan mandiri oleh siswa di perpustakaan',
       statusReservasi: statusReservasi,
       isBooking: isBooking,
+      bisaBatalkanReservasi: bisaBatalkanReservasi,
       buktiPendingKonfirmasi: true,
     );
   }

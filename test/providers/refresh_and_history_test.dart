@@ -109,18 +109,18 @@ void main() {
 
     final provider = PinjamanProvider();
     final lama = Peminjaman.fromJson(_pinjaman(id: 1, status: 'booking', statusReservasi: 'booking'));
-    provider.activeLoans = [lama];
+    provider.bookingLoans = [lama];
     provider.historyLoans = [];
 
     final refresh = provider.fetchApiLoans();
     await Future<void>.delayed(Duration.zero);
 
-    expect(provider.activeLoans, hasLength(1));
+    expect(provider.bookingLoans, hasLength(1));
 
     gate.complete(_jsonResponse({'data': []}));
     await refresh;
 
-    expect(provider.activeLoans, isEmpty);
+    expect(provider.bookingLoans, isEmpty);
     provider.dispose();
   });
 
@@ -133,7 +133,7 @@ void main() {
     ApiClient.testClient = MockClient((_) async => _jsonResponse({'data': riwayat}));
 
     final provider = PinjamanProvider();
-    provider.setTab(1);
+    provider.setTab(PinjamanProvider.tabRiwayat);
 
     await tester.pumpWidget(
       MultiProvider(
