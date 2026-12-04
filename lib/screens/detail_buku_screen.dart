@@ -693,7 +693,7 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
       return;
     }
 
-    int selectedDurasi = 1; // Default 1 hari (siswa bisa pilih 1, 2, atau 3 hari)
+    int selectedDurasi = 1; // Durasi peminjaman 1–7 hari
     DateTime selectedDate = DateTime.now();
 
     final confirmed = await showModalBottomSheet<bool>(
@@ -803,20 +803,20 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
                     ),
                     const SizedBox(height: 18),
 
-                    // Pilihan Durasi Peminjaman (1, 2, atau 3 Hari)
+                    // Pilihan durasi peminjaman 1–7 hari
                     const Text(
                       'Pilih Durasi Peminjaman',
                       style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textDark),
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Pilih lama peminjaman (1 - 3 hari)',
+                      'Pilih lama peminjaman (1 - 7 hari)',
                       style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted),
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        for (final day in [1, 2, 3]) ...[
+                        for (final day in [1, 2, 3, 4, 5, 6, 7]) ...[
                           if (day > 1) const SizedBox(width: 8),
                           Expanded(
                             child: InkWell(
@@ -835,18 +835,18 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
                                 child: Column(
                                   children: [
                                     Text(
-                                      '$day Hari',
+                                      '$day',
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: selectedDurasi == day ? Colors.white : AppTheme.textDark,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      day == 1 ? '1 Hari' : (day == 3 ? '3 Hari' : '2 Hari'),
+                                      'hari',
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 9.5,
                                         color: selectedDurasi == day ? Colors.white70 : AppTheme.textMuted,
                                       ),
                                     ),
@@ -932,13 +932,13 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Notifikasi Pengingat Pengembalian (H-5 Jam)',
+                                  'Pengingat Pengembalian dalam Aplikasi',
                                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Batas pengembalian: ${returnDate.day.toString().padLeft(2, '0')}/${returnDate.month.toString().padLeft(2, '0')}/${returnDate.year} pukul $jamStr WIB.\n'
-                                  'Notifikasi peringatan akan aktif 5 jam sebelum jam pengembalian tersebut.',
+                                  'Perkiraan pengembalian: ${returnDate.day.toString().padLeft(2, '0')}/${returnDate.month.toString().padLeft(2, '0')}/${returnDate.year} pukul $jamStr WIB.\n'
+                                  'Tanggal ini dihitung dari rencana ambil. Jatuh tempo resmi dihitung saat petugas menyerahkan buku.',
                                   style: const TextStyle(fontSize: 11, color: Color(0xFF78350F), height: 1.3),
                                 ),
                               ],
@@ -960,7 +960,7 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
                         ),
                         onPressed: () => Navigator.of(sheetCtx).pop(true),
                         child: Text(
-                          'Konfirmasi Pinjam ($selectedDurasi Hari)',
+                          'Kirim Pengajuan ($selectedDurasi Hari)',
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                       ),
@@ -996,10 +996,6 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
     }
     context.read<BukuProvider>().decrementStock(buku.id);
 
-    final due = selectedDate.add(Duration(days: selectedDurasi));
-    final now = DateTime.now();
-    final jamStr = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1011,7 +1007,7 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Reservasi Berhasil',
+                'Pengajuan Dikirim',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1019,9 +1015,9 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
           ],
         ),
         content: Text(
-          'Buku "${buku.judul}" berhasil dipinjam selama $selectedDurasi hari atas nama ${auth.profile.nama}.\n\n'
-          'Batas pengembalian: ${due.day.toString().padLeft(2, '0')}/${due.month.toString().padLeft(2, '0')}/${due.year} pukul $jamStr WIB.\n'
-          'Pengingat pengembalian otomatis akan aktif 5 jam sebelum waktu jatuh tempo.',
+          'Pengajuan peminjaman buku "${buku.judul}" selama $selectedDurasi hari atas nama ${auth.profile.nama} berhasil dikirim.\n\n'
+          'Rencana pengambilan: ${selectedDate.day.toString().padLeft(2, '0')}/${selectedDate.month.toString().padLeft(2, '0')}/${selectedDate.year}.\n'
+          'Peminjaman aktif dimulai saat buku diserahkan petugas. Ambil buku di perpustakaan sesuai jadwal.',
           style: const TextStyle(fontSize: 13, height: 1.4),
         ),
         actions: [

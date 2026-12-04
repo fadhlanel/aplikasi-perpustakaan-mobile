@@ -42,8 +42,20 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
 
   void _handlePerpanjang(Peminjaman loan, PinjamanProvider provider) {
     if (!loan.bisaPerpanjang) {
+      final String pesan;
+      if (!loan.isSedangDipinjam) {
+        pesan = 'Perpanjangan hanya bisa diajukan saat buku sedang dipinjam.';
+      } else if (loan.sudahTerlambat) {
+        pesan = 'Peminjaman sudah melewati jatuh tempo. Perpanjangan tidak dapat diajukan.';
+      } else if (loan.jumlahPerpanjangan >= 1) {
+        pesan = 'Buku ini sudah pernah diperpanjang. Maksimal 1 kali per peminjaman.';
+      } else if (loan.durasiHariTotal >= 7) {
+        pesan = 'Durasi peminjaman sudah 7 hari (batas maksimal), tidak dapat diperpanjang lagi.';
+      } else {
+        pesan = 'Buku ini tidak dapat diperpanjang saat ini.';
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Buku ini sudah pernah diperpanjang 1x.')),
+        SnackBar(content: Text(pesan)),
       );
       return;
     }
@@ -83,6 +95,13 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   const SnackBar(
                     content: Text('Perpanjangan waktu +1 hari berhasil diajukan!'),
                     backgroundColor: AppTheme.mintGreen,
+                  ),
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(provider.error ?? 'Perpanjangan gagal. Silakan coba lagi.'),
+                    backgroundColor: Colors.redAccent,
                   ),
                 );
               }
@@ -691,7 +710,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            'Peminjaman dapat dipilih 1 s.d. 3 hari. Pengingat pengembalian aktif 5 jam sebelum waktu habis. '
+                            'Peminjaman dapat dipilih 1 s.d. 7 hari. Pengingat pengembalian aktif 5 jam sebelum waktu habis. '
                             'Anda dapat mengembalikan lebih awal dengan menekan tombol "Saya Sudah Mengembalikan" dan melampirkan foto bukti di perpustakaan.',
                             style: TextStyle(
                               fontSize: 11,
@@ -867,9 +886,9 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                   type: BadgeType.dipinjam,
                   fontSize: 10,
                 ),
-              ] else if (loan.isBooking) ...[
+              ] else if (loan.isMenungguAmbil) ...[
                 CustomBadge(
-                  label: loan.isBookingSiapDiambil ? 'Siap Diambil' : 'Reservasi',
+                  label: loan.isBookingSiapDiambil ? 'Siap Diambil' : 'Dalam Pengajuan',
                   type: loan.isBookingSiapDiambil ? BadgeType.tersedia : BadgeType.tag,
                   fontSize: 10,
                 ),
@@ -1104,7 +1123,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 ),
               ],
             ),
-          ] else if (!loan.isBooking && loan.statusReservasi != 'booking') ...[
+          ] else if (!loan.isMenungguAmbil) ...[
             Row(
               children: [
                 Expanded(
@@ -1151,7 +1170,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 ],
               ],
             ),
-          ] else if (loan.isBooking) ...[
+          ] else if (loan.isMenungguAmbil) ...[
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1162,7 +1181,7 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                       onPressed: () => provider.batalkanReservasi(loan.id),
                       icon: const Icon(Icons.cancel_rounded, size: 16),
                       label: const Text(
-                        'Batalkan Reservasi',
+                        'Batalkan Pengajuan',
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                       ),
                       style: OutlinedButton.styleFrom(
@@ -1328,9 +1347,9 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                     const SizedBox(width: 4),
                     CustomBadge(
                       label: dibatalkan
-                          ? 'Reservasi Dibatalkan'
+                          ? 'Pengajuan Dibatalkan'
                           : kedaluwarsa
-                              ? 'Reservasi Kedaluwarsa'
+                              ? 'Pengajuan Kedaluwarsa'
                               : 'Dikembalikan',
                       type: reservasiTidakAktif ? BadgeType.warning : BadgeType.tersedia,
                       fontSize: 10,

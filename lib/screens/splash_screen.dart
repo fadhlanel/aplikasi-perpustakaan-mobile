@@ -185,7 +185,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     ),
                     SizedBox(width: 8),
                     Text(
-                      'Akses Presensi & Katalog Cerdas',
+                      'Akses Katalog dan Peminjaman Digital',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 13,

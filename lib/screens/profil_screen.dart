@@ -1072,12 +1072,12 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         _buildRuleItem(
                           '2',
                           'Durasi Peminjaman',
-                          'Lama peminjaman adalah 3 hari kalender sejak tanggal transaksi.',
+                          'Lama peminjaman 1-7 hari kalender, dipilih sendiri saat mengajukan. Peminjaman aktif dimulai saat buku diserahkan petugas.',
                         ),
                         _buildRuleItem(
                           '3',
                           'Perpanjangan Mandiri',
-                          'Perpanjangan dapat diajukan mandiri 1x per transaksi peminjaman (+1 hari kalender).',
+                          'Perpanjangan dapat diajukan mandiri 1x per transaksi peminjaman (+1 hari kalender). Tidak berlaku jika durasi awal sudah 7 hari, sudah terlambat, atau buku belum diserahkan.',
                         ),
                         _buildRuleItem(
                           '4',

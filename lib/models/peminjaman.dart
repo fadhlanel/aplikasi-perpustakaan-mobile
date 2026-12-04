@@ -62,10 +62,11 @@ class Peminjaman {
     final status = json['status']?.toString() ?? 'dipinjam';
     final statusReservasi = json['status_reservasi']?.toString();
     final sisaJam = (json['sisa_jam'] as num?)?.toInt();
-    final sisaHari = (json['sisa_hari'] as num?)?.toInt() ?? (status == 'dikembalikan' ? 0 : 3);
+    final sisaHari = (json['sisa_hari'] as num?)?.toInt() ?? (status == 'dikembalikan' ? 0 : 7);
+    final isSiapDiambil = json['siap_diambil'] == true || statusReservasi == 'siap_diambil';
     final isBooking = json['is_booking'] == true || statusReservasi == 'booking';
     final bisaBatalkanReservasi = json['bisa_batalkan_reservasi'] == true;
-    final isHampirTenggat = !isBooking && (json['hampir_tenggat'] == true ||
+    final isHampirTenggat = !isBooking && !isSiapDiambil && (json['hampir_tenggat'] == true ||
         (status != 'dikembalikan' && ((sisaJam != null && sisaJam <= 5) || sisaHari <= 0)));
 
     final id = (json['id'] as num?)?.toInt() ?? 0;
@@ -92,15 +93,18 @@ class Peminjaman {
           json['sampul']?.toString(),
       tanggalPinjam: json['tanggal_pinjam']?.toString() ?? 'Hari ini',
       tanggalAmbil: json['tanggal_ambil']?.toString(),
-      tanggalJatuhTempo: json['tanggal_jatuh_tempo']?.toString() ?? '3 Hari ke depan',
+      tanggalJatuhTempo: json['tanggal_jatuh_tempo']?.toString() ?? '7 Hari ke depan',
       jumlahPerpanjangan: (json['jumlah_perpanjangan'] as num?)?.toInt() ?? 0,
       status: status,
       sisaHari: sisaHari,
       hariBerjalan: (json['hari_berjalan'] as num?)?.toInt() ?? 0,
       durasiHariTotal: (json['durasi_hari_total'] as num?)?.toInt() ??
           (json['durasi_pinjam'] as num?)?.toInt() ??
-          3,
-      bisaPerpanjang: json['bisa_perpanjang'] != false && status != 'dikembalikan' && !isBooking,
+          7,
+      bisaPerpanjang: json['bisa_perpanjang'] != false &&
+          status != 'dikembalikan' &&
+          !isBooking &&
+          json['sudah_terlambat'] != true,
       rating: (json['ulasan'] is Map ? ((json['ulasan'] as Map)['rating'] as num?)?.toDouble() : null),
       jamPinjam: json['jam_pinjam']?.toString(),
       waktuJatuhTempo: json['waktu_jatuh_tempo']?.toString(),
@@ -129,11 +133,11 @@ class Peminjaman {
       pengarang: 'Oleh: Rahmat Hidayat, M.Kom',
       kategoriNama: 'Informatika / 005.1',
       tanggalPinjam: 'Hari ini',
-      tanggalJatuhTempo: '3 Hari ke depan',
+      tanggalJatuhTempo: '7 Hari ke depan',
       status: 'dipinjam',
-      sisaHari: 3,
+      sisaHari: 7,
       hariBerjalan: 0,
-      durasiHariTotal: 3,
+      durasiHariTotal: 7,
       bisaPerpanjang: true,
       jamPinjam: '09:00',
       isHampirTenggat: false,
@@ -174,22 +178,16 @@ class Peminjaman {
 
   bool get sudahDikembalikan => status == 'dikembalikan';
   bool get isKembaliMandiri => sudahDikembalikan && (fotoBuktiUrl != null || tipeKembali == 'mandiri');
+  bool get isMenungguAmbil => isBooking || statusReservasi == 'siap_diambil';
+  bool get isSedangDipinjam => status == 'dipinjam' && !isMenungguAmbil;
+  bool get sudahTerlambat => isSedangDipinjam && sisaHari < 0;
 
   bool get isReservasiDibatalkan => statusReservasi == 'dibatalkan';
   bool get isReservasiExpired => statusReservasi == 'expired';
   bool get isReservasiTidakAktif => isReservasiDibatalkan || isReservasiExpired;
 
-  /// Cek apakah booking sudah masuk tanggal ambil (hari ini atau sebelumnya).
-  bool get isBookingSiapDiambil {
-    if (!isBooking) return false;
-    final tglStr = tanggalAmbil ?? tanggalPinjam;
-    final dt = DateTime.tryParse(tglStr);
-    if (dt == null) return true;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(dt.year, dt.month, dt.day);
-    return target.compareTo(today) <= 0;
-  }
+  /// Reservasi siap diambil hanya setelah petugas menyiapkan buku (status dari backend).
+  bool get isBookingSiapDiambil => statusReservasi == 'siap_diambil';
 
   double get persentaseWaktu =>
       durasiHariTotal > 0 ? (hariBerjalan / durasiHariTotal).clamp(0.0, 1.0) : 0.0;

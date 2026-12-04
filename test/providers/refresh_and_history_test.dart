@@ -143,8 +143,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Reservasi Dibatalkan'), findsOneWidget);
-    expect(find.text('Reservasi Kedaluwarsa'), findsOneWidget);
+    expect(find.text('Pengajuan Dibatalkan'), findsOneWidget);
+    expect(find.text('Pengajuan Kedaluwarsa'), findsOneWidget);
     expect(find.text('Dikembalikan'), findsOneWidget);
     expect(find.textContaining('Dikembalikan tepat waktu'), findsOneWidget);
     expect(find.textContaining('stok dikembalikan otomatis'), findsNWidgets(2));

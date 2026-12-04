@@ -182,12 +182,13 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
 
     try {
+      final durasi = durasiHari.clamp(1, 7);
       await ApiClient.postJson('/peminjaman', body: {
         'buku_id': buku.id,
         'nis': nis,
         'nama_peminjam': nama,
         'tanggal_ambil': tanggalAmbil,
-        'durasi_hari': durasiHari,
+        'durasi_hari': durasi,
         'mode': mode,
       });
     } on ApiException catch (e) {
@@ -325,17 +326,23 @@ class PinjamanProvider extends ChangeNotifier with WidgetsBindingObserver {
         notifyListeners();
         return true;
       }
+    } on ApiException catch (e) {
+      if (!e.isNetworkError) {
+        // Aturan bisnis ditolak server: jangan fallback lokal, tampilkan pesan.
+        error = e.message;
+        notifyListeners();
+        return false;
+      }
+      // Jaringan gagal: lanjut fallback lokal di bawah.
     } catch (_) {
-      // Fallback lokal saat API tidak tersedia.
+      // Error lain: lanjut fallback lokal.
     }
 
     bool success = false;
     activeLoans = activeLoans.map((loan) {
-      if (loan.id == peminjamanId && loan.bisaPerpanjang) {
+      if (loan.id == peminjamanId && loan.bisaPerpanjang && days <= 1 && loan.durasiHariTotal < 7) {
         success = true;
-        // Gunakan days baru untuk perpanjangan
-        // Implementasi disesuaikan jika tersedia
-        return loan.perpanjangSatuHari(); // diganti nanti setelah API siap
+        return loan.perpanjangSatuHari();
       }
       return loan;
     }).toList();
