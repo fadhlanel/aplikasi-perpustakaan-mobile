@@ -44,5 +44,9 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="whatsapp"/>
         </intent>
+        <!-- Package visibility (Android 11+): tanpa ini `whatsapp://` tidak
+             ditemukan aunque WhatsApp terpasang, sehingga launch gagal. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
     </queries>
 </manifest>

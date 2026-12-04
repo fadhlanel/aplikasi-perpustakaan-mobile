@@ -28,6 +28,29 @@ String? normalizeWhatsAppNumber(String raw) {
   return digits;
 }
 
+/// Membangun URL resmi "Click to Chat" WhatsApp.
+///
+/// WhatsApp mendokumentasikan `https://wa.me/<nomor>?text=...` sebagai
+/// universal link yang Preferred. Format ini membuka aplikasi WhatsApp
+/// langsung bila WhatsApp terpasang, dan tetap menjadi halaman konfirmasi
+/// "Continue to Chat" bila tidak terpasang.
+///
+/// Parameter query dibangun manual memakai [Uri.encodeComponent] karena
+/// [Uri] menyandikan spasi query menjadi `+` untuk scheme non-HTTP, yang
+/// tidak Always ditafsirkan WhatsApp sebagai spasi.
+Uri buildWhatsAppWebUri(String phone, String message) {
+  return Uri.parse(
+    'https://wa.me/$phone?text=${Uri.encodeComponent(message)}',
+  );
+}
+
+/// Membangun URL scheme aplikasi `whatsapp://` sebagai fallback.
+Uri buildWhatsAppAppUri(String phone, String message) {
+  return Uri.parse(
+    'whatsapp://send?phone=$phone&text=${Uri.encodeComponent(message)}',
+  );
+}
+
 /// Membuka WhatsApp pustakawan memakai nomor dan template dari
 /// `GET /api/v1/config`, dengan identitas siswa yang sedang login.
 Future<void> openLibraryWhatsApp(BuildContext context) async {
@@ -63,14 +86,25 @@ Future<void> openLibraryWhatsApp(BuildContext context) async {
       .replaceAll('{nama}', profile.nama)
       .replaceAll('{nis}', profile.nis)
       .replaceAll('{kelas}', profile.kelas);
-  final encodedMessage = Uri.encodeComponent(message);
 
-  // Coba aplikasi WhatsApp langsung, lalu fallback ke tautan web.
-  final appUri = Uri.parse('whatsapp://send?phone=$phone&text=$encodedMessage');
-  final webUri = Uri.parse('https://wa.me/$phone?text=$encodedMessage');
+  // Urutan percobaan:
+  // 1. `https://wa.me/...` - universal link resmi WhatsApp. Dipakai FIRST
+  //    karena scheme `whatsapp://` tidak terdaftar di sebagian perangkat
+  //    Android sehingga launchUrl mengembalikan false.
+  // 2. `whatsapp://send?...` - fallback untuk membuka aplikasi langsung.
+  // 3. `https://api.whatsapp.com/send?...` - fallback terakhir via browser.
+  final uris = <Uri>[
+    buildWhatsAppWebUri(phone, message),
+    buildWhatsAppAppUri(phone, message),
+    Uri.parse(
+      'https://api.whatsapp.com/send?phone=$phone'
+      '&text=${Uri.encodeComponent(message)}',
+    ),
+  ];
 
-  if (await _tryLaunch(appUri)) return;
-  if (await _tryLaunch(webUri)) return;
+  for (final uri in uris) {
+    if (await _tryLaunch(uri)) return;
+  }
 
   await Clipboard.setData(ClipboardData(text: message));
   if (context.mounted) {
@@ -84,10 +118,30 @@ Future<void> openLibraryWhatsApp(BuildContext context) async {
   }
 }
 
+/// Mel.launch URL dan mengembalikan `true` bila berhasil.
+///
+/// Mode `externalApplication` dipakai agar URL diserahkan ke aplikasi lain
+/// (bukan WebView in-app). Mode `externalNonBrowserApplication` dicoba
+/// berikutnya untuk scheme non-HTTP seperti `whatsapp://`.
 Future<bool> _tryLaunch(Uri uri) async {
   try {
-    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      return true;
+    }
   } catch (_) {
-    return false;
+    // Lanjut ke percobaan berikutnya.
   }
+
+  if (uri.scheme != 'http' && uri.scheme != 'https') {
+    try {
+      return await launchUrl(
+        uri,
+        mode: LaunchMode.externalNonBrowserApplication,
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  return false;
 }
