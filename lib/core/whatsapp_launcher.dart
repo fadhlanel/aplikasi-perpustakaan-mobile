@@ -70,6 +70,7 @@ Future<void> openLibraryWhatsApp(BuildContext context) async {
 
   final phone = normalizeWhatsAppNumber(rawNumber);
   if (phone == null || phone == defaultNumber) {
+    print('[DEBUG-a4f2] phone == null or defaultNumber, defaultNumber: $defaultNumber, rawNumber: $rawNumber');
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -87,6 +88,8 @@ Future<void> openLibraryWhatsApp(BuildContext context) async {
       .replaceAll('{nis}', profile.nis)
       .replaceAll('{kelas}', profile.kelas);
 
+  print('[DEBUG-a4f2] phone: $phone, message: "$message"');
+
   // Urutan percobaan:
   // 1. `https://wa.me/...` - universal link resmi WhatsApp. Dipakai FIRST
   //    karena scheme `whatsapp://` tidak terdaftar di sebagian perangkat
@@ -101,11 +104,20 @@ Future<void> openLibraryWhatsApp(BuildContext context) async {
       '&text=${Uri.encodeComponent(message)}',
     ),
   ];
-
+  
+  print('[DEBUG-a4f2] URIs to try:');
   for (final uri in uris) {
-    if (await _tryLaunch(uri)) return;
+    print('[DEBUG-a4f2]   ${uri.toString()}');
   }
 
+  for (final uri in uris) {
+    if (await _tryLaunch(uri)) {
+      print('[DEBUG-a4f2] launch succeeded for ${uri.toString()}');
+      return;
+    }
+  }
+
+  print('[DEBUG-a4f2] all launch attempts failed, showing snackbar');
   await Clipboard.setData(ClipboardData(text: message));
   if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -124,21 +136,28 @@ Future<void> openLibraryWhatsApp(BuildContext context) async {
 /// (bukan WebView in-app). Mode `externalNonBrowserApplication` dicoba
 /// berikutnya untuk scheme non-HTTP seperti `whatsapp://`.
 Future<bool> _tryLaunch(Uri uri) async {
+  print('[DEBUG-a4f2] tryLaunch: ${uri.toString()}');
+  
   try {
     if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      print('[DEBUG-a4f2] launchUrl(externalApplication) success');
       return true;
     }
-  } catch (_) {
-    // Lanjut ke percobaan berikutnya.
+    print('[DEBUG-a4f2] launchUrl(externalApplication) returned false');
+  } catch (e) {
+    print('[DEBUG-a4f2] launchUrl(externalApplication) exception: $e');
   }
 
   if (uri.scheme != 'http' && uri.scheme != 'https') {
     try {
-      return await launchUrl(
+      final result = await launchUrl(
         uri,
         mode: LaunchMode.externalNonBrowserApplication,
       );
-    } catch (_) {
+      print('[DEBUG-a4f2] launchUrl(externalNonBrowserApplication) returned: $result');
+      return result;
+    } catch (e) {
+      print('[DEBUG-a4f2] launchUrl(externalNonBrowserApplication) exception: $e');
       return false;
     }
   }
