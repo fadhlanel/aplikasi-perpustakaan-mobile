@@ -121,6 +121,9 @@ class OfflineCache {
         return list.map((e) => int.tryParse(e) ?? 0).where((id) => id > 0).toList();
       }
     } catch (_) {}
+    return [];
+  }
+
   /// Hapus seluruh cache offline
   static Future<void> clearCache() async {
     try {
