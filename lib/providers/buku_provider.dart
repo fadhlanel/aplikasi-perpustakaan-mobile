@@ -241,7 +241,7 @@ class BukuProvider extends ChangeNotifier {
     final favIds = await OfflineCache.getFavorites(nis);
     if (favIds.isEmpty) return;
 
-    bool apply(Buku buku) => favIds.contains(buku.id) ? buku.copyWith(isBookmarked: true) : buku;
+    Buku apply(Buku buku) => favIds.contains(buku.id) ? buku.copyWith(isBookmarked: true) : buku;
 
     items = items.map(apply).toList();
     popularBooks = popularBooks.map(apply).toList();
