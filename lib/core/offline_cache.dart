@@ -104,15 +104,23 @@ class OfflineCache {
     return null;
   }
 
-  /// Hapus seluruh cache offline
-  static Future<void> clearCache() async {
+  /// Menyimpan ID buku favorit per user (nis)
+  static Future<void> saveFavorites(String nis, List<int> bookIds) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_keyBooks);
-      await prefs.remove(_keyLoans);
-      await prefs.remove(_keyAnnouncements);
-      await prefs.remove(_keyLastSync);
+      await prefs.setStringList('favorites_$nis', bookIds.map((id) => id.toString()).toList());
     } catch (_) {}
   }
-}
+
+  /// Mengambil ID buku favorit per user (nis)
+  static Future<List<int>> getFavorites(String nis) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList('favorites_$nis');
+      if (list != null) {
+        return list.map((e) => int.tryParse(e) ?? 0).where((id) => id > 0).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
 

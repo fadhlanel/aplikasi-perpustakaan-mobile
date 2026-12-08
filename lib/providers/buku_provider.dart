@@ -222,6 +222,46 @@ class BukuProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? _currentUserNis;
+
+  Future<void> setCurrentUserNis(String nis) async {
+    if (_currentUserNis != nis) {
+      _currentUserNis = nis;
+      await _loadFavoritesForCurrent();
+    }
+  }
+
+  Future<void> _loadFavoritesForCurrent() async {
+    final nis = _currentUserNis;
+    if (nis == null || nis.isEmpty || nis == '-') return;
+    final favIds = await OfflineCache.getFavorites(nis);
+    if (favIds.isEmpty) return;
+
+    bool apply(Buku buku) => favIds.contains(buku.id) ? buku.copyWith(isBookmarked: true) : buku;
+
+    items = items.map(apply).toList();
+    popularBooks = popularBooks.map(apply).toList();
+    latestBooks = latestBooks.map(apply).toList();
+    notifyListeners();
+  }
+
+  Future<void> _persistFavorites() async {
+    final nis = _currentUserNis;
+    if (nis == null || nis.isEmpty || nis == '-') return;
+    
+    final favoritedIds = <int>{};
+    for (final b in items) {
+      if (b.isBookmarked) favoritedIds.add(b.id);
+    }
+    for (final b in popularBooks) {
+      if (b.isBookmarked) favoritedIds.add(b.id);
+    }
+    for (final b in latestBooks) {
+      if (b.isBookmarked) favoritedIds.add(b.id);
+    }
+    await OfflineCache.saveFavorites(nis, favoritedIds.toList());
+  }
+
   void toggleBookmark(int bukuId) {
     items = items.map((buku) {
       if (buku.id == bukuId) {
@@ -237,7 +277,15 @@ class BukuProvider extends ChangeNotifier {
       return buku;
     }).toList();
 
+    latestBooks = latestBooks.map((buku) {
+      if (buku.id == bukuId) {
+        return buku.copyWith(isBookmarked: !buku.isBookmarked);
+      }
+      return buku;
+    }).toList();
+
     notifyListeners();
+    _persistFavorites();
   }
 
   Future<void>? _loadingFirst;
@@ -271,6 +319,7 @@ class BukuProvider extends ChangeNotifier {
       items = apiItems;
       popularBooks = apiItems.take(3).toList(growable: false);
       latestBooks = apiItems.reversed.take(4).toList(growable: false);
+      await _loadFavoritesForCurrent();
       if (apiItems.isNotEmpty) {
         final meta = res['meta'] as Map<String, dynamic>? ?? const {};
         currentPage = (meta['current_page'] as num?)?.toInt() ?? 1;

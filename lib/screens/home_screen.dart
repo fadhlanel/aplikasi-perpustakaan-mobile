@@ -45,6 +45,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       context.read<PengumumanProvider>().ensureLoaded();
       context.read<ConfigProvider>().load();
+      final auth = context.read<AuthProvider>();
+      if (auth.profile.nis.isNotEmpty && auth.profile.nis != '-') {
+        context.read<BukuProvider>().setCurrentUserNis(auth.profile.nis);
+      }
       await context.read<BukuProvider>().loadFirst();
       if (!mounted) return;
       context.read<BukuProvider>().loadKategoris();
