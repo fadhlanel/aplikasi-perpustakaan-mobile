@@ -234,6 +234,10 @@ class BukuProvider extends ChangeNotifier {
   Future<void> _loadFavoritesForCurrent() async {
     final nis = _currentUserNis;
     if (nis == null || nis.isEmpty || nis == '-') return;
+    
+    // Pastikan data buku sudah dimuat agar bookmark bisa diterapkan
+    if (items.isEmpty) await _loadFirst(); 
+
     final favIds = await OfflineCache.getFavorites(nis);
     if (favIds.isEmpty) return;
 
