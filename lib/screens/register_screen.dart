@@ -20,6 +20,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _passwordConfirmationController = TextEditingController();
   bool _obscurePassword = true;
+  bool _obscurePasswordConfirmation = true;
   bool _isSubmitting = false;
 
   @override
@@ -158,11 +159,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _passwordConfirmationController,
-                obscureText: _obscurePassword,
-                decoration: const InputDecoration(
+                obscureText: _obscurePasswordConfirmation,
+                decoration: InputDecoration(
                   hintText: 'Ulangi password',
-                  prefixIcon: Icon(Icons.lock_outline_rounded, color: AppTheme.textMuted),
-                  fillColor: Color(0xFFF8FAFC),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppTheme.textMuted),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePasswordConfirmation ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      color: AppTheme.textMuted,
+                    ),
+                    onPressed: () => setState(() => _obscurePasswordConfirmation = !_obscurePasswordConfirmation),
+                  ),
+                  fillColor: const Color(0xFFF8FAFC),
                 ),
                 validator: (v) {
                   if (v == null || v.isEmpty) return 'Konfirmasi password wajib diisi';
