@@ -293,6 +293,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (val == null || val.trim().isEmpty) {
                           return 'Password wajib diisi';
                         }
+                        if (val.trim().length < 8) {
+                          return 'Password minimal 8 karakter';
+                        }
+                        if (val.trim().length > 25) {
+                          return 'Password maksimal 25 karakter';
+                        }
                         return null;
                       },
                     ),

@@ -59,6 +59,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       token: _tokenController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text.trim(),
+      passwordConfirmation: _confirmController.text.trim(),
     );
     if (!mounted) return;
     setState(() => _isSubmitting = false);

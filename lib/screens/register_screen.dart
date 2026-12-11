@@ -18,6 +18,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nisController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _passwordConfirmationController = TextEditingController();
   bool _obscurePassword = true;
   bool _isSubmitting = false;
 
@@ -27,6 +28,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _nisController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _passwordConfirmationController.dispose();
     super.dispose();
   }
 
@@ -39,6 +41,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       nis: _nisController.text,
       email: _emailController.text,
       password: _passwordController.text,
+      passwordConfirmation: _passwordConfirmationController.text,
     );
     if (!mounted) return;
     setState(() => _isSubmitting = false);
@@ -147,6 +150,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   if (v == null || v.isEmpty) return 'Password wajib diisi';
                   if (v.length < 8) return 'Password minimal 8 karakter';
                   if (v.length > 25) return 'Password maksimal 25 karakter';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              const Text('Konfirmasi Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _passwordConfirmationController,
+                obscureText: _obscurePassword,
+                decoration: const InputDecoration(
+                  hintText: 'Ulangi password',
+                  prefixIcon: Icon(Icons.lock_outline_rounded, color: AppTheme.textMuted),
+                  fillColor: Color(0xFFF8FAFC),
+                ),
+                validator: (v) {
+                  if (v == null || v.isEmpty) return 'Konfirmasi password wajib diisi';
+                  if (v != _passwordController.text) return 'Konfirmasi password tidak cocok';
                   return null;
                 },
               ),

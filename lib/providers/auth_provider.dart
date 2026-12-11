@@ -203,6 +203,7 @@ class AuthProvider extends ChangeNotifier {
     required String nis,
     required String email,
     required String password,
+    required String passwordConfirmation,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -215,6 +216,7 @@ class AuthProvider extends ChangeNotifier {
           'nis': nis.trim(),
           'email': email.trim(),
           'password': password.trim(),
+          'password_confirmation': passwordConfirmation.trim(),
         },
       );
       _isLoading = false;
@@ -373,6 +375,7 @@ class AuthProvider extends ChangeNotifier {
     required String token,
     required String email,
     required String password,
+    required String passwordConfirmation,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -380,7 +383,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await ApiClient.postJson(
         '/reset-password',
-        body: {'token': token, 'email': email, 'password': password.trim()},
+        body: {'token': token, 'email': email, 'password': password.trim(), 'password_confirmation': passwordConfirmation.trim()},
       );
       _isLoading = false;
       notifyListeners();
