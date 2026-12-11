@@ -198,6 +198,16 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
+  String? _registrationToken;
+
+  String get registrationToken => _registrationToken ?? '';
+
+  Future<Map<String, dynamic>?> checkNis(String nis) async {
+    final response = await ApiClient.getJson('/register/check-nis', query: {'nis': nis});
+    final data = response['data'];
+    return data is Map<String, dynamic> ? data : null;
+  }
+
   Future<bool> register({
     required String nama,
     required String nis,
@@ -209,7 +219,7 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      await ApiClient.postJson(
+      final response = await ApiClient.postJson(
         '/register',
         body: {
           'nama': nama.trim(),
@@ -219,6 +229,8 @@ class AuthProvider extends ChangeNotifier {
           'password_confirmation': passwordConfirmation.trim(),
         },
       );
+      final raw = response['data'];
+      _registrationToken = raw is Map ? _text(raw['registration_token']) : null;
       _isLoading = false;
       notifyListeners();
       return true;
@@ -280,10 +292,17 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      await ApiClient.postJson(
-        '/register/resend',
-        body: {'email': email.trim()},
-      );
+      if (_registrationToken != null) {
+        await ApiClient.postJson(
+          '/register/resend',
+          body: {'registration_token': _registrationToken!},
+        );
+      } else {
+        await ApiClient.postJson(
+          '/register/resend',
+          body: {'email': email.trim()},
+        );
+      }
       _isLoading = false;
       notifyListeners();
       return true;

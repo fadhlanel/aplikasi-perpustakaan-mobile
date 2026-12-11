@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
@@ -16,6 +19,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _nisController = TextEditingController();
+  Timer? _nisDebounce;
+  bool _nisChecking = false;
+  bool _nisAvailable = false;
+  String? _nisError;
+  bool _autoFilledNama = false;
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _passwordConfirmationController = TextEditingController();
@@ -30,17 +38,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _passwordConfirmationController.dispose();
+    _nisDebounce?.cancel();
     super.dispose();
   }
 
+  Future<void> _checkNis(String nis) async {
+    if (nis.isEmpty || !RegExp(r'^[0-9]+$').hasMatch(nis)) {
+      setState(() {
+        _nisAvailable = false;
+        _nisError = 'NIS berisi angka saja';
+        _nisChecking = false;
+      });
+      return;
+    }
+    setState(() => _nisChecking = true);
+    try {
+      final auth = context.read<AuthProvider>();
+      final result = await auth.checkNis(nis);
+      if (!mounted) return;
+      setState(() {
+        _nisChecking = false;
+        _nisError = result == null ? 'Gagal memeriksa NIS.' : null;
+        _nisAvailable = result != null;
+        if (result != null && _nisAvailable) {
+          _namaController.text = _stringValue(result['nama']);
+          _autoFilledNama = true;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _nisChecking = false;
+        _nisAvailable = false;
+        _nisError = 'NIS belum terdaftar.';
+      });
+    }
+  }
+
+  String _stringValue(dynamic value) => value?.toString() ?? '';
+
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_nisController.text.isNotEmpty && !_nisAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Periksa dan verifikasi NIS terlebih dahulu.'), backgroundColor: AppTheme.dangerRed),
+      );
+      return;
+    }
     setState(() => _isSubmitting = true);
     final auth = context.read<AuthProvider>();
     final ok = await auth.register(
-      nama: _namaController.text,
-      nis: _nisController.text,
-      email: _emailController.text,
+      nama: _namaController.text.trim(),
+      nis: _nisController.text.trim(),
+      email: _emailController.text.trim(),
       password: _passwordController.text,
       passwordConfirmation: _passwordConfirmationController.text,
     );
@@ -105,13 +155,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nisController,
-                decoration: const InputDecoration(
-                  hintText: 'Contoh: 2122.10.490',
-                  prefixIcon: Icon(Icons.badge_outlined, color: AppTheme.textMuted),
-                  fillColor: Color(0xFFF8FAFC),
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
+                onChanged: (value) {
+                  if (_nisDebounce?.isActive ?? false) _nisDebounce!.cancel();
+                  if (value.trim().isEmpty || !RegExp(r'^[0-9]{4,}$').hasMatch(value.trim())) {
+                    setState(() {
+                      _nisAvailable = false;
+                      _nisError = null;
+                      _autoFilledNama = false;
+                    });
+                    return;
+                  }
+                  _nisDebounce = Timer(const Duration(milliseconds: 500), () => _checkNis(value.trim()));
+                },
+                decoration: InputDecoration(
+                  hintText: 'Contoh: 212210490',
+                  prefixIcon: const Icon(Icons.badge_outlined, color: AppTheme.textMuted),
+                  suffixIcon: _nisChecking
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : _nisAvailable
+                          ? const Icon(Icons.check_circle, color: Color(0xFF047857))
+                          : (_nisError != null
+                              ? const Icon(Icons.error, color: AppTheme.dangerRed)
+                              : const SizedBox(width: 24, height: 24)),
+                  fillColor: const Color(0xFFF8FAFC),
                 ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'NIS wajib diisi' : null,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'NIS wajib diisi';
+                  if (!RegExp(r'^[0-9]{4,}$').hasMatch(v.trim())) return 'NIS berisi angka saja';
+                  if (_nisAvailable == false) return 'NIS belum terdaftar';
+                  return null;
+                },
               ),
+              if (_nisError != null || _nisAvailable)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    _nisAvailable ? 'NIS terverifikasi ✓' : _nisError!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: _nisAvailable ? const Color(0xFF047857) : AppTheme.dangerRed,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 16),
               const Text('Email', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
               const SizedBox(height: 8),

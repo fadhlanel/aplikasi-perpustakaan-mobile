@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../providers/auth_provider.dart';
-import 'login_screen.dart';
 import 'main_navigation.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
@@ -18,11 +17,23 @@ class OtpVerificationScreen extends StatefulWidget {
 class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   final _otpController = TextEditingController();
   bool _isSubmitting = false;
+  bool _isResending = false;
+  int _resendSeconds = 0;
 
   @override
-  void dispose() {
-    _otpController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    _resendCountdown();
+  }
+
+  void _resendCountdown() {
+    setState(() => _resendSeconds = 60);
+    Future.delayed(const Duration(seconds: 1), () {
+      if (!mounted) return;
+      setState(() => _resendSeconds = (_resendSeconds - 1).clamp(0, 60));
+      if (_resendSeconds > 0) _resendCountdown();
+    });
   }
 
   Future<void> _verify() async {
@@ -57,15 +68,22 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   Future<void> _resend() async {
+    if (_isResending || _resendSeconds > 0) return;
     final auth = context.read<AuthProvider>();
+    setState(() => _isResending = true);
     final ok = await auth.resendOtp(widget.email);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok ? 'OTP baru telah dikirim.' : (auth.errorMessage ?? 'Gagal mengirim OTP.')),
-        backgroundColor: ok ? const Color(0xFF047857) : AppTheme.dangerRed,
-      ),
-    );
+    setState(() => _isResending = false);
+    if (ok) {
+      setState(() => _resendSeconds = 60);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('OTP baru telah dikirim.'), backgroundColor: const Color(0xFF047857)),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(auth.errorMessage ?? 'Gagal mengirim OTP.'), backgroundColor: AppTheme.dangerRed),
+      );
+    }
   }
 
   @override
@@ -119,8 +137,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             const SizedBox(height: 12),
             Center(
               child: TextButton(
-                onPressed: _isSubmitting ? null : _resend,
-                child: const Text('Kirim ulang kode OTP'),
+                onPressed: _resendSeconds > 0 ? null : _resend,
+                child: Text(
+                  _resendSeconds > 0 ? 'Kirim ulang dalam ${_resendSeconds}s' : 'Kirim ulang kode OTP',
+                ),
               ),
             ),
           ],
