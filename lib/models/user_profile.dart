@@ -7,6 +7,7 @@ class UserProfile {
     this.email,
     this.telepon,
     this.isVerified = true,
+    this.status = 'active',
     this.badge = 'Peminjam Teladan',
     this.bukuDibacaCount = 12,
     this.bukuAktifCount = 1,
@@ -21,6 +22,7 @@ class UserProfile {
   final String? email;
   final String? telepon;
   final bool isVerified;
+  final String status; // 'active', 'pending_approval', 'rejected', 'suspended'
   final String badge;
   final int bukuDibacaCount;
   final int bukuAktifCount;
@@ -35,6 +37,7 @@ class UserProfile {
     String? email,
     String? telepon,
     bool? isVerified,
+    String? status,
     String? badge,
     int? bukuDibacaCount,
     int? bukuAktifCount,
@@ -49,6 +52,7 @@ class UserProfile {
       email: email ?? this.email,
       telepon: telepon ?? this.telepon,
       isVerified: isVerified ?? this.isVerified,
+      status: status ?? this.status,
       badge: badge ?? this.badge,
       bukuDibacaCount: bukuDibacaCount ?? this.bukuDibacaCount,
       bukuAktifCount: bukuAktifCount ?? this.bukuAktifCount,

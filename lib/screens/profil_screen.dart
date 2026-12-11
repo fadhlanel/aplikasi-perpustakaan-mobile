@@ -650,10 +650,10 @@ class _ProfilScreenState extends State<ProfilScreen> {
     );
   }
 
-  void _showChangePinDialog(BuildContext context, AuthProvider auth) {
-    final oldPinController = TextEditingController();
-    final newPinController = TextEditingController();
-    final confirmPinController = TextEditingController();
+  void _showChangePasswordDialog(BuildContext context, AuthProvider auth) {
+    final oldPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
     final formKey = GlobalKey<FormState>();
     bool obscureOld = true;
     bool obscureNew = true;
@@ -703,7 +703,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                           ),
                           const SizedBox(width: 10),
                           Text(
-                            'Ganti PIN / Kata Sandi',
+                            'Ganti Kata Sandi',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -716,7 +716,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Masukkan PIN lama Anda dan tentukan 6 digit PIN baru untuk keamanan akun.',
+                        'Masukkan kata sandi lama dan tentukan kata sandi baru (8-25 karakter).',
                         style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.textMuted,
@@ -724,19 +724,17 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
-                        controller: oldPinController,
+                        controller: oldPasswordController,
                         obscureText: obscureOld,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
                         decoration: InputDecoration(
-                          labelText: 'PIN Lama',
-                          counterText: '',
+                          labelText: 'Kata Sandi Lama',
                           prefixIcon: const Icon(Icons.lock_outline_rounded),
                           suffixIcon: IconButton(
                             icon: Icon(
                               obscureOld
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: AppTheme.textMuted,
                             ),
                             onPressed: () =>
                                 setSheetState(() => obscureOld = !obscureOld),
@@ -744,55 +742,54 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         ),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
-                            return 'PIN lama wajib diisi';
+                            return 'Kata sandi lama wajib diisi';
                           }
                           return null;
                         },
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
-                        controller: newPinController,
+                        controller: newPasswordController,
                         obscureText: obscureNew,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
                         decoration: InputDecoration(
-                          labelText: 'PIN Baru (6 Digit Angka)',
-                          counterText: '',
+                          labelText: 'Kata Sandi Baru (8-25 karakter)',
                           prefixIcon: const Icon(Icons.password_rounded),
                           suffixIcon: IconButton(
                             icon: Icon(
                               obscureNew
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: AppTheme.textMuted,
                             ),
                             onPressed: () =>
                                 setSheetState(() => obscureNew = !obscureNew),
                           ),
                         ),
                         validator: (v) {
-                          if (v == null || v.trim().length != 6) {
-                            return 'PIN baru harus 6 digit angka';
+                          if (v == null || v.length < 8) {
+                            return 'Kata sandi baru minimal 8 karakter';
+                          }
+                          if (v.length > 25) {
+                            return 'Kata sandi baru maksimal 25 karakter';
                           }
                           return null;
                         },
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
-                        controller: confirmPinController,
+                        controller: confirmPasswordController,
                         obscureText: obscureConfirm,
-                        keyboardType: TextInputType.number,
-                        maxLength: 6,
                         decoration: InputDecoration(
-                          labelText: 'Konfirmasi PIN Baru',
-                          counterText: '',
+                          labelText: 'Konfirmasi Kata Sandi Baru',
                           prefixIcon: const Icon(
                             Icons.check_circle_outline_rounded,
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(
                               obscureConfirm
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: AppTheme.textMuted,
                             ),
                             onPressed: () => setSheetState(
                               () => obscureConfirm = !obscureConfirm,
@@ -800,8 +797,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
                           ),
                         ),
                         validator: (v) {
-                          if (v != newPinController.text) {
-                            return 'Konfirmasi PIN tidak cocok';
+                          if (v != newPasswordController.text) {
+                            return 'Konfirmasi kata sandi tidak cocok';
                           }
                           return null;
                         },
@@ -813,9 +810,9 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         child: ElevatedButton(
                           onPressed: () async {
                             if (!formKey.currentState!.validate()) return;
-                            final success = await auth.changePin(
-                              oldPinController.text,
-                              newPinController.text,
+                            final success = await auth.changePassword(
+                              oldPasswordController.text.trim(),
+                              newPasswordController.text.trim(),
                             );
                             if (ctx.mounted) Navigator.of(ctx).pop();
                             if (context.mounted) {
@@ -823,7 +820,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
-                                      'PIN berhasil diperbarui! Silakan gunakan PIN baru untuk login selanjutnya.',
+                                      'Kata sandi berhasil diperbarui! Gunakan kata sandi baru saat login berikutnya.',
                                     ),
                                     backgroundColor: Color(0xFF047857),
                                   ),
@@ -832,7 +829,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text(
-                                      'Gagal mengubah PIN. PIN lama yang Anda masukkan salah.',
+                                      'Gagal mengubah kata sandi. Kata sandi lama salah.',
                                     ),
                                     backgroundColor: AppTheme.dangerRed,
                                   ),
@@ -841,7 +838,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                             }
                           },
                           child: const Text(
-                            'Simpan PIN Baru',
+                            'Simpan Kata Sandi Baru',
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -943,7 +940,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     color: AppTheme.primaryNavy,
                   ),
                   title: Text(
-                    'Ganti PIN / Kata Sandi',
+                    'Ganti Kata Sandi',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -953,7 +950,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     ),
                   ),
                   subtitle: const Text(
-                    'Perbarui kode sandi login keanggotaan Anda',
+                    'Perbarui kata sandi login keanggotaan Anda',
                     style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                   ),
                   trailing: const Icon(
@@ -962,7 +959,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   ),
                   onTap: () {
                     Navigator.of(ctx).pop();
-                    _showChangePinDialog(context, auth);
+                    _showChangePasswordDialog(context, auth);
                   },
                 ),
                 const Divider(height: 1),

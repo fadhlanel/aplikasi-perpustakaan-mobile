@@ -20,7 +20,6 @@ class AuthProvider extends ChangeNotifier {
 
   bool _isLoggedIn = false;
   bool _isLoading = true;
-  bool _pinResetRequired = false;
   String? _errorMessage;
   UserProfile _profile = const UserProfile(
     nama: 'Tamu Perpustakaan',
@@ -36,9 +35,9 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoggedIn => _isLoggedIn;
   bool get isLoading => _isLoading;
-  bool get pinResetRequired => _pinResetRequired;
   String? get errorMessage => _errorMessage;
   UserProfile get profile => _profile;
+  bool get isPendingApproval => _profile.status == 'pending_approval';
 
   Future<void> initSession() async {
     _isLoading = true;
@@ -102,7 +101,8 @@ class AuthProvider extends ChangeNotifier {
         sekolah: _text(member['sekolah'], fallback: AppConstants.schoolName),
         email: _nullableText(member['email']),
         telepon: _nullableText(member['telepon']),
-        isVerified: true,
+        isVerified: member['email_verified_at'] != null,
+        status: _text(member['status'], fallback: _profile.status),
         bukuDibacaCount: _number(
           member['buku_dibaca'] ?? member['bukuDibacaCount'],
         ),
@@ -121,28 +121,18 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> login({
     required String nis,
-    required String pin,
+    required String password,
     bool rememberMe = true,
   }) async {
     _isLoading = true;
     _errorMessage = null;
-    _pinResetRequired = false;
     notifyListeners();
     try {
       final response = await ApiClient.postJson(
         '/login',
-        body: {'nis': nis.trim(), 'pin': pin.trim()},
+        body: {'nis': nis.trim(), 'password': password.trim()},
       );
       final raw = response['data'] is Map ? response['data'] : response;
-      
-      // Cek apakah PIN perlu direset
-      if (raw['pin_reset'] == true) {
-        _pinResetRequired = true;
-        _isLoading = false;
-        notifyListeners();
-        return false;
-      }
-      
       final token = _text(raw['token']);
       final member = raw['siswa'] is Map
           ? raw['siswa']
@@ -164,7 +154,9 @@ class AuthProvider extends ChangeNotifier {
         nama: _text(member['nama']),
         kelas: _text(member['kelas'], fallback: '-'),
         sekolah: _text(member['sekolah'], fallback: AppConstants.schoolName),
-        isVerified: true,
+        email: _nullableText(member['email']),
+        isVerified: member['email_verified_at'] != null,
+        status: _text(member['status'], fallback: 'active'),
         bukuDibacaCount: _number(
           member['buku_dibaca'] ?? member['bukuDibacaCount'],
         ),
@@ -200,6 +192,103 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {
       _isLoggedIn = false;
       _errorMessage = 'Login gagal. Coba lagi.';
+    }
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  Future<bool> register({
+    required String nama,
+    required String nis,
+    required String email,
+    required String password,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await ApiClient.postJson(
+        '/register',
+        body: {
+          'nama': nama.trim(),
+          'nis': nis.trim(),
+          'email': email.trim(),
+          'password': password.trim(),
+        },
+      );
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+    } catch (_) {
+      _errorMessage = 'Registrasi gagal. Coba lagi.';
+    }
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  Future<bool> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final response = await ApiClient.postJson(
+        '/register/verify',
+        body: {'email': email.trim(), 'otp': otp.trim()},
+      );
+      final raw = response['data'] is Map ? response['data'] : response;
+      final token = _text(raw['token']);
+      final member = raw['siswa'] is Map ? raw['siswa'] : raw;
+      if (token.isEmpty || member is! Map) {
+        throw ApiException('Verifikasi OTP gagal.');
+      }
+      _profile = UserProfile(
+        nis: _text(member['nis']),
+        nama: _text(member['nama']),
+        kelas: _text(member['kelas'], fallback: '-'),
+        sekolah: _text(member['sekolah'], fallback: AppConstants.schoolName),
+        email: _nullableText(member['email']),
+        isVerified: true,
+        status: _text(member['status'], fallback: 'pending_approval'),
+      );
+      _isLoggedIn = true;
+      ApiClient.authToken = token;
+      await _saveSession();
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+    } catch (_) {
+      _errorMessage = 'Verifikasi OTP gagal. Coba lagi.';
+    }
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  Future<bool> resendOtp(String email) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await ApiClient.postJson(
+        '/register/resend',
+        body: {'email': email.trim()},
+      );
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+    } catch (_) {
+      _errorMessage = 'Gagal mengirim ulang OTP.';
     }
     _isLoading = false;
     notifyListeners();
@@ -258,30 +347,59 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> resetPin(String nis, String newPin) async {
+  Future<bool> forgotPassword(String nis) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
     try {
-      final response = await ApiClient.postJson(
-        '/login/reset-pin',
-        body: {'nis': nis.trim(), 'pin_baru': newPin},
+      await ApiClient.postJson(
+        '/forgot-password',
+        body: {'nis': nis.trim()},
       );
-      final raw = response['data'] is Map ? response['data'] : response;
-      final token = _text(raw['token']);
-      if (token.isEmpty) return false;
-      ApiClient.authToken = token;
-      _isLoggedIn = true;
-      await _saveSession();
+      _isLoading = false;
       notifyListeners();
       return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
     } catch (_) {
-      return false;
+      _errorMessage = 'Gagal mengirim reset password.';
     }
+    _isLoading = false;
+    notifyListeners();
+    return false;
   }
 
-  Future<bool> changePin(String oldPin, String newPin) async {
+  Future<bool> resetPassword({
+    required String token,
+    required String email,
+    required String password,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await ApiClient.postJson(
+        '/reset-password',
+        body: {'token': token, 'email': email, 'password': password.trim()},
+      );
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+    } catch (_) {
+      _errorMessage = 'Gagal mereset password.';
+    }
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  Future<bool> changePassword(String oldPassword, String newPassword) async {
     try {
       await ApiClient.putJson(
-        '/profile/pin',
-        body: {'pin_lama': oldPin, 'pin_baru': newPin},
+        '/profile/password',
+        body: {'old_password': oldPassword, 'password': newPassword},
       );
       return true;
     } catch (_) {

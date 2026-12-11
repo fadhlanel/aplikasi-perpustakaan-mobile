@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/config_provider.dart';
+import 'forgot_password_screen.dart';
 import 'main_navigation.dart';
+import 'register_screen.dart';
 
 /// Screen 2: Login Screen
 /// Sesuai Desain Figma (Foto 1) dengan layout responsif
@@ -18,7 +20,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nisController = TextEditingController();
-  final _pinController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
   bool _rememberMe = true;
@@ -27,7 +29,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _nisController.dispose();
-    _pinController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -39,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final success = await auth.login(
       nis: _nisController.text,
-      pin: _pinController.text,
+      password: _passwordController.text,
       rememberMe: _rememberMe,
     );
 
@@ -51,126 +53,11 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (_) => const MainNavigation()),
       );
     } else {
-      // Jika PIN perlu direset, tampilkan dialog input PIN baru
-      if (auth.pinResetRequired) {
-        if (!mounted) return;
-        _showSetNewPinDialog(auth);
-      } else {
-        final message = auth.errorMessage ?? 'Login gagal. Silakan coba lagi.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: AppTheme.dangerRed),
-        );
-      }
+      final message = auth.errorMessage ?? 'Login gagal. Silakan coba lagi.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppTheme.dangerRed),
+      );
     }
-  }
-
-  void _showSetNewPinDialog(AuthProvider auth) {
-    final newPinController = TextEditingController();
-    final confirmPinController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    bool obscureNew = true;
-    bool obscureConfirm = true;
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (dialogCtx, setDialogState) {
-            return AlertDialog(
-              title: const Text('PIN Direset Admin'),
-              content: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Admin telah mereset PIN Anda. Silakan buat PIN baru (6 digit angka).',
-                      style: TextStyle(fontSize: 13),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: newPinController,
-                      obscureText: obscureNew,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      decoration: InputDecoration(
-                        labelText: 'PIN Baru',
-                        counterText: '',
-                        suffixIcon: IconButton(
-                          icon: Icon(obscureNew ? Icons.visibility_off : Icons.visibility),
-                          onPressed: () => setDialogState(() => obscureNew = !obscureNew),
-                        ),
-                      ),
-                      validator: (v) {
-                        if (v == null || v.trim().length != 6) {
-                          return 'PIN baru harus 6 digit angka';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: confirmPinController,
-                      obscureText: obscureConfirm,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      decoration: InputDecoration(
-                        labelText: 'Konfirmasi PIN Baru',
-                        counterText: '',
-                        suffixIcon: IconButton(
-                          icon: Icon(obscureConfirm ? Icons.visibility_off : Icons.visibility),
-                          onPressed: () => setDialogState(() => obscureConfirm = !obscureConfirm),
-                        ),
-                      ),
-                      validator: (v) {
-                        if (v != newPinController.text) {
-                          return 'Konfirmasi PIN tidak sesuai';
-                        }
-                        return null;
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Batal'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    if (!formKey.currentState!.validate()) return;
-                    
-                    final success = await auth.resetPin(
-                      _nisController.text,
-                      newPinController.text,
-                    );
-                    
-                    if (!mounted) return;
-                    Navigator.of(ctx).pop();
-                    
-                    if (success) {
-                      // Login ulang dengan PIN baru
-                      _pinController.text = newPinController.text;
-                      _handleLogin();
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(auth.errorMessage ?? 'Gagal menyimpan PIN baru'),
-                          backgroundColor: AppTheme.dangerRed,
-                        ),
-                      );
-                    }
-                  },
-                  child: const Text('Simpan'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
   }
 
   @override
@@ -334,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 6),
                     const Center(
                       child: Text(
-                        'Masukkan NIS dan PIN perpustakaan Anda',
+                        'Masukkan NIS dan password perpustakaan Anda',
                         style: TextStyle(fontSize: 13, color: AppTheme.textMuted),
                       ),
                     ),
@@ -370,9 +257,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Password / PIN Label
+                    // Password Label
                     const Text(
-                      'Password / PIN Keanggotaan',
+                      'Password',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -381,10 +268,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
-                      controller: _pinController,
+                      controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        hintText: '6 digit PIN atau password',
+                        hintText: 'Masukkan password Anda',
                         prefixIcon: const Icon(
                           Icons.lock_outline_rounded,
                           color: AppTheme.textMuted,
@@ -404,14 +291,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
-                          return 'Password / PIN wajib diisi';
+                          return 'Password wajib diisi';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 14),
 
-                    // Checkbox & Forgot PIN
+                    // Checkbox & Forgot Password
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -441,14 +328,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         TextButton(
                           onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Silakan hubungi pustakawan sekolah untuk reset PIN.'),
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ForgotPasswordScreen(),
                               ),
                             );
                           },
                           child: const Text(
-                            'Lupa PIN?',
+                            'Lupa Password?',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -498,6 +385,39 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    // Register link
+                    Center(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            'Belum punya akun? ',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppTheme.textMuted,
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const RegisterScreen(),
+                                ),
+                              );
+                            },
+                            child: const Text(
+                              'Daftar di sini',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.accentBlue,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                   ],
                 ),
               ),
