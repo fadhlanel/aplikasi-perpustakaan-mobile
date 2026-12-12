@@ -20,6 +20,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _namaController = TextEditingController();
   final _nisController = TextEditingController();
   final _emailController = TextEditingController();
+  final _emailFocusNode = FocusNode();
   Timer? _nisDebounce;
   bool _nisChecking = false;
   bool _nisFound = false;
@@ -30,6 +31,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _namaController.dispose();
     _nisController.dispose();
     _emailController.dispose();
+    _emailFocusNode.dispose();
     _nisDebounce?.cancel();
     super.dispose();
   }
@@ -56,7 +58,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _next() async {
     if (!_formKey.currentState!.validate()) return;
     if (_step == 1) {
+      FocusScope.of(context).unfocus();
       setState(() => _step = 2);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _emailFocusNode.requestFocus();
+      });
       return;
     }
     final auth = context.read<AuthProvider>();
@@ -153,7 +159,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _emailController,
+                focusNode: _emailFocusNode,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.email],
                 decoration: _decoration('nama@gmail.com', Icons.email_outlined),
                 validator: (value) {
                   final cleaned = value?.trim() ?? '';
