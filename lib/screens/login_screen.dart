@@ -287,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             setState(() => _obscurePassword = !_obscurePassword);
                           },
                         ),
-                        fillColor: const Color(0xFFF8FAFC),
+                        fillColor: AppTheme.surfaceWhite,
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {

@@ -52,7 +52,7 @@ void main() {
     expect(find.text('Selamat Datang Kembali!'), findsOneWidget);
     expect(find.text('Login Siswa'), findsOneWidget);
     expect(find.text('Nomor Induk Siswa (NIS)'), findsOneWidget);
-    expect(find.text('Password / PIN Keanggotaan'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
     expect(find.text('Ingat Saya'), findsOneWidget);
     // Fitur masuk cepat sudah dihilangkan, tidak boleh ada lagi.

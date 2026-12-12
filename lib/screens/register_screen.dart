@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -19,271 +19,161 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
   final _nisController = TextEditingController();
+  final _emailController = TextEditingController();
   Timer? _nisDebounce;
   bool _nisChecking = false;
-  bool _nisAvailable = false;
-  String? _nisError;
-  bool _autoFilledNama = false;
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _passwordConfirmationController = TextEditingController();
-  bool _obscurePassword = true;
-  bool _obscurePasswordConfirmation = true;
-  bool _isSubmitting = false;
+  bool _nisFound = false;
+  int _step = 1;
 
   @override
   void dispose() {
     _namaController.dispose();
     _nisController.dispose();
     _emailController.dispose();
-    _passwordController.dispose();
-    _passwordConfirmationController.dispose();
     _nisDebounce?.cancel();
     super.dispose();
   }
 
   Future<void> _checkNis(String nis) async {
-    if (nis.isEmpty || !RegExp(r'^[0-9]+$').hasMatch(nis)) {
-      setState(() {
-        _nisAvailable = false;
-        _nisError = 'NIS berisi angka saja';
-        _nisChecking = false;
-      });
+    if (!RegExp(r'^\d{4,}$').hasMatch(nis)) {
       return;
     }
     setState(() => _nisChecking = true);
     try {
-      final auth = context.read<AuthProvider>();
-      final result = await auth.checkNis(nis);
+      final result = await context.read<AuthProvider>().checkNis(nis);
       if (!mounted) return;
       setState(() {
-        _nisChecking = false;
-        _nisError = result == null ? 'Gagal memeriksa NIS.' : null;
-        _nisAvailable = result != null;
-        if (result != null && _nisAvailable) {
-          _namaController.text = _stringValue(result['nama']);
-          _autoFilledNama = true;
-        }
+        _nisFound = result != null;
+        if (result != null) _namaController.text = '${result['nama'] ?? ''}';
       });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _nisChecking = false;
-        _nisAvailable = false;
-        _nisError = 'NIS belum terdaftar.';
-      });
+    } catch (_) {
+      if (mounted) setState(() => _nisFound = false);
+    } finally {
+      if (mounted) setState(() => _nisChecking = false);
     }
   }
 
-  String _stringValue(dynamic value) => value?.toString() ?? '';
-
-  Future<void> _handleRegister() async {
+  Future<void> _next() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_nisController.text.isNotEmpty && !_nisAvailable) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Periksa dan verifikasi NIS terlebih dahulu.'), backgroundColor: AppTheme.dangerRed),
-      );
+    if (_step == 1) {
+      setState(() => _step = 2);
       return;
     }
-    setState(() => _isSubmitting = true);
     final auth = context.read<AuthProvider>();
-    final ok = await auth.register(
+    final ok = await auth.registerStart(
       nama: _namaController.text.trim(),
       nis: _nisController.text.trim(),
       email: _emailController.text.trim(),
-      password: _passwordController.text,
-      passwordConfirmation: _passwordConfirmationController.text,
     );
     if (!mounted) return;
-    setState(() => _isSubmitting = false);
     if (ok) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => OtpVerificationScreen(email: _emailController.text.trim()),
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage ?? 'Registrasi gagal.'),
-          backgroundColor: AppTheme.dangerRed,
-        ),
-      );
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => OtpVerificationScreen(email: _emailController.text.trim()),
+      ));
+      return;
     }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(auth.errorMessage ?? 'Registrasi gagal.'),
+      backgroundColor: AppTheme.dangerRed,
+    ));
   }
+
+  InputDecoration _decoration(String hint, IconData icon) => InputDecoration(
+    hintText: hint,
+    prefixIcon: Icon(icon, color: AppTheme.textMuted),
+    fillColor: AppTheme.surfaceWhite,
+  );
 
   @override
   Widget build(BuildContext context) {
+    final identityStep = _step == 1;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 0,
         foregroundColor: AppTheme.primaryNavy,
-        title: const Text('Daftar Akun', style: TextStyle(fontWeight: FontWeight.bold)),
+        elevation: 0,
+        title: _step == 1
+            ? const Text('Data Siswa', style: TextStyle(fontWeight: FontWeight.bold))
+            : const Text('Verifikasi Email', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
         child: Form(
           key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Buat akun perpustakaan',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryNavy),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Gunakan NIS terdaftar. Jika NIS baru, akun akan ditinjau admin setelah verifikasi email.',
-                style: TextStyle(fontSize: 13, color: AppTheme.textMuted, height: 1.4),
-              ),
-              const SizedBox(height: 24),
-              const Text('Nama Lengkap', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _namaController,
-                decoration: const InputDecoration(
-                  hintText: 'Nama sesuai data sekolah',
-                  prefixIcon: Icon(Icons.person_outline_rounded, color: AppTheme.textMuted),
-                  fillColor: Color(0xFFF8FAFC),
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
-              ),
-              const SizedBox(height: 16),
-              const Text('NIS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              identityStep ? 'Data siswa' : 'Verifikasi email',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryNavy),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              identityStep
+                  ? 'NIS terdaftar mengisi nama otomatis. NIS baru tetap dapat memakai nama manual.'
+                  : 'Kode OTP dikirim ke Gmail ini. Akun belum dibuat sampai email terverifikasi dan password disimpan.',
+              style: const TextStyle(fontSize: 13, height: 1.4, color: AppTheme.textMuted),
+            ),
+            const SizedBox(height: 24),
+            if (identityStep) ...[
+              const Text('NIS', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _nisController,
                 keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 onChanged: (value) {
-                  if (_nisDebounce?.isActive ?? false) _nisDebounce!.cancel();
-                  if (value.trim().isEmpty || !RegExp(r'^[0-9]{4,}$').hasMatch(value.trim())) {
-                    setState(() {
-                      _nisAvailable = false;
-                      _nisError = null;
-                      _autoFilledNama = false;
-                    });
-                    return;
+                  _nisDebounce?.cancel();
+                  if (RegExp(r'^\d{4,}$').hasMatch(value)) {
+                    _nisDebounce = Timer(const Duration(milliseconds: 500), () => _checkNis(value));
                   }
-                  _nisDebounce = Timer(const Duration(milliseconds: 500), () => _checkNis(value.trim()));
                 },
-                decoration: InputDecoration(
-                  hintText: 'Contoh: 212210490',
-                  prefixIcon: const Icon(Icons.badge_outlined, color: AppTheme.textMuted),
+                decoration: _decoration('Contoh: 212210490', Icons.badge_outlined).copyWith(
                   suffixIcon: _nisChecking
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : _nisAvailable
-                          ? const Icon(Icons.check_circle, color: Color(0xFF047857))
-                          : (_nisError != null
-                              ? const Icon(Icons.error, color: AppTheme.dangerRed)
-                              : const SizedBox(width: 24, height: 24)),
-                  fillColor: const Color(0xFFF8FAFC),
+                      ? const Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                      : _nisFound
+                          ? const Icon(Icons.check_circle, color: AppTheme.mintGreen)
+                          : null,
                 ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'NIS wajib diisi';
-                  if (!RegExp(r'^[0-9]{4,}$').hasMatch(v.trim())) return 'NIS berisi angka saja';
-                  if (_nisAvailable == false) return 'NIS belum terdaftar';
-                  return null;
+                validator: (value) {
+                  final cleaned = value?.trim() ?? '';
+                  if (RegExp(r'^\d{4,}$').hasMatch(cleaned)) return null;
+                  return 'NIS harus berisi minimal 4 angka';
                 },
               ),
-              if (_nisError != null || _nisAvailable)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    _nisAvailable ? 'NIS terverifikasi ✓' : _nisError!,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _nisAvailable ? const Color(0xFF047857) : AppTheme.dangerRed,
-                    ),
-                  ),
-                ),
               const SizedBox(height: 16),
-              const Text('Email', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
+              const Text('Nama Lengkap', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _namaController,
+                decoration: _decoration('Nama sesuai data sekolah', Icons.person_outline),
+                validator: (value) => (value?.trim().length ?? 0) >= 3 ? null : 'Nama minimal 3 karakter',
+              ),
+            ] else ...[
+              const Text('Gmail', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  hintText: 'nama@gmail.com',
-                  prefixIcon: Icon(Icons.email_outlined, color: AppTheme.textMuted),
-                  fillColor: Color(0xFFF8FAFC),
-                ),
-                validator: (v) {
-                  if (v == null || v.trim().isEmpty) return 'Email wajib diisi';
-                  if (!v.contains('@')) return 'Format email tidak valid';
-                  return null;
+                decoration: _decoration('nama@gmail.com', Icons.email_outlined),
+                validator: (value) {
+                  final cleaned = value?.trim() ?? '';
+                  if (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleaned)) return null;
+                  return 'Format email tidak valid';
                 },
-              ),
-              const SizedBox(height: 16),
-              const Text('Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  hintText: 'Minimal 8 karakter',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppTheme.textMuted),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: AppTheme.textMuted,
-                    ),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                  ),
-                  fillColor: const Color(0xFFF8FAFC),
-                ),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Password wajib diisi';
-                  if (v.length < 8) return 'Password minimal 8 karakter';
-                  if (v.length > 25) return 'Password maksimal 25 karakter';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              const Text('Konfirmasi Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textDark)),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _passwordConfirmationController,
-                obscureText: _obscurePasswordConfirmation,
-                decoration: InputDecoration(
-                  hintText: 'Ulangi password',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppTheme.textMuted),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePasswordConfirmation ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                      color: AppTheme.textMuted,
-                    ),
-                    onPressed: () => setState(() => _obscurePasswordConfirmation = !_obscurePasswordConfirmation),
-                  ),
-                  fillColor: const Color(0xFFF8FAFC),
-                ),
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Konfirmasi password wajib diisi';
-                  if (v != _passwordController.text) return 'Konfirmasi password tidak cocok';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _handleRegister,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryNavy,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  child: _isSubmitting
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                      : const Text('Daftar & Kirim OTP', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                ),
               ),
             ],
-          ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: context.watch<AuthProvider>().isLoading ? null : _next,
+                child: context.watch<AuthProvider>().isLoading
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                    : Text(identityStep ? 'Selanjutnya' : 'Kirim Kode Verifikasi'),
+              ),
+            ),
+          ]),
         ),
       ),
     );

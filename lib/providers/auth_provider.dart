@@ -208,12 +208,10 @@ class AuthProvider extends ChangeNotifier {
     return data is Map<String, dynamic> ? data : null;
   }
 
-  Future<bool> register({
+  Future<bool> registerStart({
     required String nama,
     required String nis,
     required String email,
-    required String password,
-    required String passwordConfirmation,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -225,8 +223,6 @@ class AuthProvider extends ChangeNotifier {
           'nama': nama.trim(),
           'nis': nis.trim(),
           'email': email.trim(),
-          'password': password.trim(),
-          'password_confirmation': passwordConfirmation.trim(),
         },
       );
       final raw = response['data'];
@@ -252,15 +248,44 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      final response = await ApiClient.postJson(
-        '/register/verify',
+      await ApiClient.postJson(
+        '/register/verify-staged',
         body: {'email': email.trim(), 'otp': otp.trim()},
+      );
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+    } catch (_) {
+      _errorMessage = 'Verifikasi OTP gagal. Coba lagi.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+    return false;
+  }
+
+  Future<bool> completeRegistration({
+    required String email,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final response = await ApiClient.postJson(
+        '/register/complete',
+        body: {
+          'email': email.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
       );
       final raw = response['data'] is Map ? response['data'] : response;
       final token = _text(raw['token']);
-      final member = raw['siswa'] is Map ? raw['siswa'] : raw;
+      final member = raw['siswa'];
       if (token.isEmpty || member is! Map) {
-        throw ApiException('Verifikasi OTP gagal.');
+        throw ApiException('Pendaftaran akun gagal.');
       }
       _profile = UserProfile(
         nis: _text(member['nis']),
@@ -274,16 +299,15 @@ class AuthProvider extends ChangeNotifier {
       _isLoggedIn = true;
       ApiClient.authToken = token;
       await _saveSession();
-      _isLoading = false;
-      notifyListeners();
       return true;
     } on ApiException catch (e) {
       _errorMessage = e.message;
     } catch (_) {
-      _errorMessage = 'Verifikasi OTP gagal. Coba lagi.';
+      _errorMessage = 'Pendaftaran akun gagal. Coba lagi.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-    _isLoading = false;
-    notifyListeners();
     return false;
   }
 
@@ -431,6 +455,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     _isLoggedIn = false;
+    _registrationToken = null;
     ApiClient.authToken = null;
     _profile = const UserProfile(
       nama: 'Tamu Perpustakaan',
@@ -460,6 +485,7 @@ class AuthProvider extends ChangeNotifier {
 
   void _onUnauthorized() {
     _isLoggedIn = false;
+    _registrationToken = null;
     ApiClient.authToken = null;
     _profile = const UserProfile(
       nama: 'Tamu Perpustakaan',
