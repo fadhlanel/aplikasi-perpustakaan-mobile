@@ -203,7 +203,10 @@ class AuthProvider extends ChangeNotifier {
   String get registrationToken => _registrationToken ?? '';
 
   Future<Map<String, dynamic>?> checkNis(String nis) async {
-    final response = await ApiClient.getJson('/register/check-nis', query: {'nis': nis});
+    final response = await ApiClient.getJson(
+      '/register/check-nis',
+      query: {'nis': nis},
+    );
     final data = response['data'];
     return data is Map<String, dynamic> ? data : null;
   }
@@ -218,12 +221,8 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final response = await ApiClient.postJson(
-        '/register',
-        body: {
-          'nama': nama.trim(),
-          'nis': nis.trim(),
-          'email': email.trim(),
-        },
+        '/register/start',
+        body: {'nama': nama.trim(), 'nis': nis.trim(), 'email': email.trim()},
       );
       final raw = response['data'];
       _registrationToken = raw is Map ? _text(raw['registration_token']) : null;
@@ -240,10 +239,7 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> verifyOtp({
-    required String email,
-    required String otp,
-  }) async {
+  Future<bool> verifyOtp({required String email, required String otp}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -397,10 +393,7 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      await ApiClient.postJson(
-        '/forgot-password',
-        body: {'nis': nis.trim()},
-      );
+      await ApiClient.postJson('/forgot-password', body: {'nis': nis.trim()});
       _isLoading = false;
       notifyListeners();
       return true;
@@ -426,7 +419,12 @@ class AuthProvider extends ChangeNotifier {
     try {
       await ApiClient.postJson(
         '/reset-password',
-        body: {'token': token, 'email': email, 'password': password.trim(), 'password_confirmation': passwordConfirmation.trim()},
+        body: {
+          'token': token,
+          'email': email,
+          'password': password.trim(),
+          'password_confirmation': passwordConfirmation.trim(),
+        },
       );
       _isLoading = false;
       notifyListeners();
