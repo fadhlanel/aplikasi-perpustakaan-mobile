@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../core/api_client.dart';
 import '../core/app_theme.dart';
 import '../providers/auth_provider.dart';
 import 'otp_verification_screen.dart';
@@ -24,6 +25,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Timer? _nisDebounce;
   bool _nisChecking = false;
   bool _nisFound = false;
+  int _nisRequestId = 0;
   int _step = 1;
 
   @override
@@ -40,18 +42,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!RegExp(r'^\d{4,}$').hasMatch(nis)) {
       return;
     }
+    final requestId = ++_nisRequestId;
     setState(() => _nisChecking = true);
     try {
       final result = await context.read<AuthProvider>().checkNis(nis);
-      if (!mounted) return;
+      if (!mounted || requestId != _nisRequestId) return;
       setState(() {
         _nisFound = result != null;
         if (result != null) _namaController.text = '${result['nama'] ?? ''}';
       });
+      if (result == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('NIS tidak terdaftar. Periksa kembali NIS Anda.'),
+          backgroundColor: AppTheme.dangerRed,
+        ));
+      }
+    } on ApiException catch (error) {
+      if (!mounted || requestId != _nisRequestId) return;
+      setState(() => _nisFound = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(error.statusCode == 404
+            ? 'NIS tidak terdaftar. Periksa kembali NIS Anda.'
+            : error.message),
+        backgroundColor: AppTheme.dangerRed,
+      ));
     } catch (_) {
-      if (mounted) setState(() => _nisFound = false);
+      if (mounted && requestId == _nisRequestId) setState(() => _nisFound = false);
     } finally {
-      if (mounted) setState(() => _nisChecking = false);
+      if (mounted && requestId == _nisRequestId) {
+        setState(() => _nisChecking = false);
+      }
     }
   }
 

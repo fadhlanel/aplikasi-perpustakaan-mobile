@@ -42,8 +42,8 @@ class ApiClient {
   static String get baseUrl {
     if (_envBaseUrl.isNotEmpty) return _envBaseUrl;
     if (_legacyBaseUrl.isNotEmpty) return _legacyBaseUrl;
-    // Produksi: Railway (MySQL).
-    return 'https://rest-api-perpustakaan-production.up.railway.app/api/v1';
+    // Produksi.
+    return 'https://api.ourlibrary.my.id/api/v1';
   }
 
   /// Token login siswa dari `POST /login`; dikirim sebagai bearer token.
