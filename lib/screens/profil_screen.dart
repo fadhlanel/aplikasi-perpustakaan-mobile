@@ -9,6 +9,7 @@ import '../providers/buku_provider.dart';
 import '../providers/config_provider.dart';
 import '../providers/pinjaman_provider.dart';
 import '../widgets/book_cover_widget.dart';
+import '../widgets/pending_approval_banner.dart';
 import 'login_screen.dart';
 import 'pinjaman_screen.dart';
 
@@ -1300,6 +1301,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final pinjaman = context.watch<PinjamanProvider>();
+    final config = context.watch<ConfigProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = auth.profile;
     final activeLoans = pinjaman.activeLoans;
@@ -1325,7 +1327,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header PUSTAKADIGITAL - Profil Siswa
+                // Header nama perpustakaan - Profil Siswa
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1350,8 +1352,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'PUSTAKADIGITAL',
+                            Text(
+                              config.namaPerpustakaan.toUpperCase(),
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
@@ -1389,6 +1391,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
+
+                if (auth.isPendingApproval) ...[
+                  const PendingApprovalBanner(),
+                  const SizedBox(height: 16),
+                ],
 
                 // Student Profile Card
                 Container(
@@ -1441,10 +1448,12 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                     : Colors.white,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.verified_rounded,
                                 size: 16,
-                                color: Color(0xFF0D9488),
+                                color: profile.status == 'pending_approval'
+                                    ? const Color(0xFFB45309)
+                                    : const Color(0xFF0D9488),
                               ),
                             ),
                           ),
@@ -1461,24 +1470,34 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFD1FAE5),
+                                color: profile.status == 'pending_approval'
+                                    ? const Color(0xFFFEF3C7)
+                                    : const Color(0xFFD1FAE5),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.check_circle_rounded,
+                                    profile.status == 'pending_approval'
+                                        ? Icons.hourglass_top_rounded
+                                        : Icons.check_circle_rounded,
                                     size: 10,
-                                    color: Color(0xFF047857),
+                                    color: profile.status == 'pending_approval'
+                                        ? const Color(0xFFB45309)
+                                        : const Color(0xFF047857),
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'ANGGOTA TERVERIFIKASI',
+                                    profile.status == 'pending_approval'
+                                        ? 'MENUNGGU SETUJU ADMIN'
+                                        : 'ANGGOTA TERVERIFIKASI',
                                     style: TextStyle(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFF047857),
+                                      color: profile.status == 'pending_approval'
+                                          ? const Color(0xFFB45309)
+                                          : const Color(0xFF047857),
                                     ),
                                   ),
                                 ],
@@ -1637,7 +1656,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     Expanded(
                       child: _buildStatCard(
                         icon: Icons.calendar_month_rounded,
-                        value: '${pinjaman.allActiveLoans.length}',
+                        value: '${profile.bukuAktifCount}',
                         label: 'Buku Sedang\nAktif',
                         iconBg: const Color(0xFFECFDF5),
                         iconColor: AppTheme.mintGreen,
@@ -1663,8 +1682,8 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Active Loan Reminder Card (Dynamic from PinjamanProvider)
-                if (activeLoan != null) ...[
+                // Active Loan Reminder Card (Dynamic from PinjamanProvider) - hidden for pending approval
+                if (activeLoan != null && !auth.isPendingApproval) ...[
                   InkWell(
                     borderRadius: BorderRadius.circular(16),
                     onTap: () => Navigator.of(context).push(

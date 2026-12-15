@@ -17,8 +17,8 @@ class ConfigProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const _pollInterval = Duration(seconds: 3);
 
   String statusLayanan = 'aktif';
-  String namaPerpustakaan = 'PustakaDigital';
-  String namaSekolah = 'SMK Negeri 6 Jember';
+  String namaPerpustakaan = 'OurLibrary';
+  String namaSekolah = 'Perpustakaan Umum';
   String whatsappNomor = '081234567890';
   String whatsappTemplate =
       'Halo Pustakawan, saya {nama} (NIS: {nis}) ingin bertanya perihal layanan perpustakaan.';

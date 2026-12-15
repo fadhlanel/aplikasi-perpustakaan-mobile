@@ -7,10 +7,12 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../models/peminjaman.dart';
+import '../providers/auth_provider.dart';
 import '../providers/config_provider.dart';
 import '../providers/pinjaman_provider.dart';
 import '../widgets/book_cover_widget.dart';
 import '../widgets/custom_badge.dart';
+import '../widgets/pending_approval_banner.dart';
 
 /// Screen 5: Daftar Peminjaman Screen (Pinjaman Saya)
 /// Sesuai 100% dengan Mockup Desain Figma (Foto 4)
@@ -868,6 +870,8 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
   @override
   Widget build(BuildContext context) {
     final pinjamanProv = context.watch<PinjamanProvider>();
+    final config = context.watch<ConfigProvider>();
+    final auth = context.watch<AuthProvider>();
 
     final pengajuanCount = pinjamanProv.bookingLoans.length;
     final readyCount = pinjamanProv.readyLoans.length;
@@ -903,11 +907,11 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'PUSTAKADIGITAL',
+                            config.namaPerpustakaan.toUpperCase(),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -970,6 +974,11 @@ class _PinjamanScreenState extends State<PinjamanScreen> {
                 ],
               ),
               const SizedBox(height: 16),
+
+              if (auth.isPendingApproval) ...[
+                const PendingApprovalBanner(),
+                const SizedBox(height: 16),
+              ],
 
               // Policy Alert Card
               Consumer<ConfigProvider>(

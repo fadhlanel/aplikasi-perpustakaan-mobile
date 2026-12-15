@@ -430,11 +430,19 @@ class _DetailBukuScreenState extends State<DetailBukuScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.dangerRed),
                   ),
                 )
+              else if (auth.isPendingApproval)
+                Expanded(
+                  child: Text(
+                    'Akun belum aktif\nMenunggu persetujuan Admin',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                  ),
+                )
               else
               Expanded(
                 flex: 5,
                 child: ElevatedButton.icon(
-                  onPressed: _isPinjamLoading || !bukuTersedia || !config.layananAktif
+                  onPressed: _isPinjamLoading || !bukuTersedia || !config.layananAktif || auth.isPendingApproval
                       ? null
                       : () => _handlePinjam(context, buku, auth, pinjamanProv),
                   icon: _isPinjamLoading

@@ -9,8 +9,8 @@ class UserProfile {
     this.isVerified = true,
     this.status = 'active',
     this.badge = 'Peminjam Teladan',
-    this.bukuDibacaCount = 12,
-    this.bukuAktifCount = 1,
+    this.bukuDibacaCount = 0,
+    this.bukuAktifCount = 0,
     this.dendaCount = 0,
     this.avatarUrl,
   });
