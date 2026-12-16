@@ -1,302 +1,364 @@
-# Pustaka Digital — Aplikasi Mobile Android Perpustakaan Sekolah (Flutter)
+# Pustaka Digital — Flutter Android Client
 
-Aplikasi klien Android resmi untuk sistem digitalisasi perpustakaan SMK/SMA Negeri, dibangun menggunakan **Flutter** dengan implementasi **Clean Architecture**, **State Management Provider**, dan penyimpanan lokal **SharedPreferences**.
+Pustaka Digital is the Android student client for the **OurLibrary** school library system. It is built with Flutter and talks to the Laravel REST API over `/api/v1`. The app UI is in Indonesian; this README is written primarily in English, with an Indonesian quick reference at the end.
 
-Antarmuka pengguna (UI/UX) dirancang dan direkayasa secara presisi mengacu 100% pada **6 Prototype Figma** dan sistem desain modern berstandar industri.
+| Item | Value |
+|---|---|
+| App name | Pustaka Digital |
+| Flutter package | `pustaka_digital` |
+| Version | `1.0.1+2` |
+| Android application ID | `com.pustakadigital.mobile` |
+| Production API base URL | `https://api.ourlibrary.my.id/api/v1` |
+| Dart SDK constraint | `^3.12.2` |
+| State management | `provider` (`MultiProvider` + `ChangeNotifier`) |
 
----
+## Features
 
-## 📱 Daftar 6 Layar UI/UX (Sesuai Mockup Figma)
+- **Student authentication** — login with NIS and password, persistent session, logout, and automatic handling of `401 Unauthorized`.
+- **Staged registration** — NIS lookup, student data form, email address (Gmail) validation, 6-digit OTP verification with resend countdown, then password creation. New accounts can be marked `pending_approval` by the backend.
+- **Catalog** — paginated book list from `GET /buku`, category filter from `GET /kategori`, search, book detail, cover images, rating statistics, reviews, and local bookmarks per NIS.
+- **Circulation** — booking/reservation, pickup date selection, five loan tabs, +1 day extension request, self-return with photo proof, cancellation of bookings and proof uploads, and post-return rating.
+- **Announcements** — latest announcements on the home screen plus a detail bottom sheet.
+- **Profile** — student identity and statistics from `GET /profile`, profile update request, password change, saved books, library rules, and WhatsApp contact.
+- **Connectivity and offline cache** — connection status badge, offline banners, cached books/loans/announcements in `SharedPreferences`, and manual cache clearing.
+- **In-app notifications** — notification center for ready-for-pickup books and loans approaching their due time (less than 5 hours remaining).
 
-| No | Layar | Deskripsi & Komponen Utama |
-|---|---|---|
-| **1** | **Splash Screen** | Gradient biru malam (`#0F2654` ke `#0A1B3D`), wadah icon rounded bercahaya (neon cyan book), teks brand *"Pustaka Digital"*, badge *"Akses Presensi & Katalog Cerdas"*, dynamic animated progress bar, status loading *"Menghubungkan basis data perpustakaan..."*, footer identitas *"SMK Negeri 6 Jember"*. |
-| **2** | **Login Screen** | Hero banner foto perpustakaan modern dengan gradient overlay, label *"PustakaDigital SMK Negeri 6 Jember"*, heading *"Selamat Datang Kembali!"*, kartu putih rounded, tab pill *"Masuk dengan NIS atau Nomor Anggota"*, form NIS & PIN dengan toggle visibility sandi, checkbox *"Ingat Saya"*, tautan *"Lupa PIN / Butuh Bantuan?"*, dan tombol utama *"Masuk"*. |
-| **3** | **Beranda (Home)** | Header identitas logo + lonceng + avatar, kartu sapaan siswa (*Hai, Muhammad Irsyadul I.*, badge *Anggota Aktif*, *NIS 2122.10.490 • XII RPL 3*), bar pencarian dengan filter slider, kartu gradient *"STATUS PEMINJAMAN ANDA"* (buku aktif, countdown jatuh tempo, progress bar sisa hari, link perpanjangan), filter chip kategori (dinamis dari API, tap untuk filter), carousel horizontal *"Rekomendasi Terpopuler (Top 10)"*, dan grid 2-kolom *"Koleksi Terbaru Ditambahkan"*. |
-| **4** | **Detail Buku** | Cover hero elevasi 3D, judul lengkap, nama penulis berikon toga, rating sivitas (4.8 • 128 ulasan), tag chips metadata (*RPL / Software*, *Indonesia*, *Tahun 2023*, DDC Code), kartu ketersediaan stok warna hijau mint dengan progress bar ketersediaan, kartu lokasi penempatan rak biru muda dengan tombol *"Peta"*, segmented control tab (*Sinopsis*, *Detail Metadata*, *Ulasan*), 4 checklist pill keunggulan, rekomendasi buku terkait di rak yang sama, dan sticky bottom bar (*Tanya Pustakawan via WhatsApp* + *Reservasi Pinjam*). |
-| **5** | **Pinjaman Saya** | Header brand, kartu kebijakan peminjaman berbadge *"Kuota 1/3"* (maksimal 3 eksemplar, 7 hari kalender), lima filter pill yang dapat digeser horizontal (*Dalam Pengajuan*, *Siap Diambil*, *Sedang Dipinjam*, *Riwayat Selesai*, *Denda & Telat*) lengkap dengan jumlah transaksi, kartu transaksi yang menyesuaikan status (rencana ambil untuk pengajuan, instruksi pengambilan untuk buku siap diambil, progress waktu untuk peminjaman aktif), serta tombol aksi *"Ajukan Perpanjangan Waktu"* dengan dialog konfirmasi. |
-| **6** | **Profil Siswa** | Header brand, kartu profil siswa berbadge centang terverifikasi (*Muhammad Irsyadul I.*, *NIS*, asal sekolah, badge penghargaan *Peminjam Teladan*), 3 kartu statistik metrik (*12 Buku Pernah Dibaca*, *1 Buku Sedang Aktif*, *0 Denda & Sanksi*), banner pengingat tenggat jatuh tempo buku aktif (*Tenggat 3 Hari Lagi*), kelompok menu *"AKTIVITAS & PREFERENSI"*, kelompok menu *"PUSAT BANTUAN & PENGATURAN"* (termasuk tombol *Hubungi Pustakawan via WhatsApp*), serta tombol *"Keluar Akun"* dengan konfirmasi reset sesi. |
+## Requirements
 
----
+- Flutter SDK that satisfies Dart `^3.12.2` (see `pubspec.yaml`).
+- Android SDK, an Android emulator, or a physical Android device with USB debugging enabled.
+- A running OurLibrary backend. The production API is used by default.
+- WhatsApp installed on the device is optional; if it cannot be opened, the app copies the prepared message to the clipboard.
 
-## 🎨 Design System & Spesifikasi Visual
+## API Configuration
 
-### 1. Palet Warna Utama
-* **Primary Navy Dark:** `#0D1E3A` / `#0A1931` (Dominan latar tombol, card aksen, dan teks judul)
-* **Navy Hero Card:** `#0F2654` — `#133678` (Latar kartu status peminjaman aktif & splash)
-* **Primary Accent Blue:** `#1E5BB5` / `#2563EB` (Aksen interaktif, link, dan ikon navigasi)
-* **Cyan Neon Glow:** `#00D2BA` / `#22D3EE` (Warna aksen ikon splash, progress bar, dan status aktif)
-* **Mint Green (Success):** `#10B981` / background `#E8F7F0` (Badge ketersediaan buku & status anggota)
-* **Amber (Warning):** `#F59E0B` / background `#FEF3C7` (Badge pengingat sisa hari pinjaman)
-* **Danger Red:** `#EF4444` / background `#FEE2E2` (Tombol keluar akun & status kuota penuh)
-* **Neutral Background:** `#F6F8FB` & **Card Surface:** `#FFFFFF`
-
-### 2. Tipografi
-* Hierarchy:
-  * Display / Headline: 24–34 px, Bold (`FontWeight.bold`)
-  * Section Title: 16–18 px, Semi-Bold / Bold
-  * Body Text: 13–14 px, Regular / Medium
-  * Caption & Badge: 9.5–11.5 px, Medium / Semi-Bold
-
-### 3. Komponen Utama Reusable
-* `BookCoverWidget`: Render cover buku bergradien adaptif dengan efek jahitan/spine realistis jika gambar jaringan belum dimuat, serta dukungan penuh memuat cover URL dari backend REST API.
-* `CustomBadge`: Pill indikator status variatif (*Tersedia*, *Dipinjam*, *Anggota Aktif*, *Warning*, *Info*, *Danger*).
-* `MainNavigation`: Container bottom bar responsif 4 destinasi (*Beranda*, *Katalog*, *Pinjaman*, *Profil*).
-
----
-
-## 🏗️ Arsitektur Aplikasi
-
-Aplikasi dibangun dengan pemisahan tanggung jawab yang modular dan terstruktur:
-
-```
-lib/
-├── core/
-│   ├── api_client.dart          # HTTP Client ke Backend REST API (/api/v1)
-│   ├── app_constants.dart       # Konstanta kebijakan pinjam & data sekolah
-│   └── app_theme.dart           # Design system, tema Material 3, dan token warna
-├── models/
-│   ├── buku.dart                # Model entitas Buku, Penulis, Penerbit, Kategori
-│   ├── peminjaman.dart          # Model transaksi peminjaman & kalkulasi durasi
-│   ├── user_profile.dart        # Model profil anggota & statistik baca
-│   ├── kategori.dart
-│   ├── penulis.dart
-│   └── penerbit.dart
-├── providers/
-│   ├── auth_provider.dart       # State session login & data siswa (SharedPreferences)
-│   ├── buku_provider.dart       # State katalog buku, filter kategori, search, detail
-│   ├── pinjaman_provider.dart   # State sirkulasi, pinjam buku, & perpanjangan +7 hari
-│   └── riwayat_provider.dart    # Kompatibilitas modul riwayat
-├── screens/
-│   ├── splash_screen.dart       # Layar 1
-│   ├── login_screen.dart        # Layar 2
-│   ├── main_navigation.dart     # Navigasi utama 4 Tab
-│   ├── home_screen.dart         # Layar 3 (Beranda)
-│   ├── katalog_screen.dart      # Tab 2 (Katalog & Pencarian Buku)
-│   ├── detail_buku_screen.dart  # Layar 4 (Detail Buku)
-│   ├── pinjaman_screen.dart     # Layar 5 (Pinjaman Saya)
-│   └── profil_screen.dart       # Layar 6 (Profil Siswa)
-└── widgets/
-    ├── book_cover_widget.dart   # Cover buku bergradien & spine 3D
-    └── custom_badge.dart        # Badge pill status serbaguna
-```
-
----
-
-## 🚀 Panduan Menjalankan Project
-
-### 1. Prasyarat
-* Flutter SDK versi 3.20+ (Dart 3.x)
-* Emulator Android atau perangkat fisik Android dengan USB Debugging aktif
-* Backend REST API Laravel berjalan (lokal atau production Railway)
-
-### 2. Konfigurasi Backend URL
-
-Edit `lib/core/api_client.dart` untuk mengatur base URL:
+The base URL is defined in `lib/core/api_client.dart`:
 
 ```dart
-// Lokal (Laragon)
-static const String baseUrl = 'http://10.0.2.2:8000/api/v1';  // Emulator
-
-// atau Perangkat Fisik (gunakan IP lokal Anda)
-static const String baseUrl = 'http://192.168.1.100:8000/api/v1';
-
-// Production (Railway)
-static const String baseUrl = 'https://rest-api-perpustakaan-production.up.railway.app/api/v1';
+static const String baseUrl = 'https://api.ourlibrary.my.id/api/v1';
 ```
 
-**Android Emulator Note:** Gunakan `10.0.2.2` untuk akses host lokal (bukan `localhost` atau `127.0.0.1`).
+The default is production. Override it at run or build time with `--dart-define`:
 
-### 3. Menjalankan Backend Laravel (Tugas A)
-Buka terminal pada folder `Website/rest-api-perpustakaan`:
 ```bash
-cd "../Website/rest-api-perpustakaan"
-composer install
-php artisan migrate --seed
-php artisan serve
+# Android emulator -> host machine Laravel server (must include /api/v1)
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
+
+# Physical device on the same network
+flutter run --dart-define=API_BASE_URL=http://192.168.1.100:8000/api/v1
+
+# Production (same as the default)
+flutter run --dart-define=API_BASE_URL=https://api.ourlibrary.my.id/api/v1
 ```
-*Base URL backend:* `http://127.0.0.1:8000/api/v1`
 
-### 4. Menjalankan Aplikasi Flutter (Tugas B)
-Buka terminal pada direktori `Anodor`:
+`BASE_URL` is also read as a legacy fallback when `API_BASE_URL` is empty. The value must include the `/api/v1` suffix.
+
+Android configuration in `android/app/src/main/AndroidManifest.xml`:
+
+- `android.permission.INTERNET` is declared.
+- `android:usesCleartextTraffic="true"` is enabled so local HTTP development servers can be reached.
+- Package visibility queries include `com.whatsapp`, `com.whatsapp.w4b`, `whatsapp://`, and `https://` intents for Android 11+.
+
+All API requests send `Accept: application/json` and `Content-Type: application/json`; authenticated requests also send `Authorization: Bearer <token>`. Requests time out after 15 seconds.
+
+## Getting Started
+
 ```bash
-# Ambil dependencies
+# Install dependencies
 flutter pub get
 
-# Jalankan pengujian otomatis (Semua 6 layar)
-flutter test
-
-# Jalankan pemeriksaan kualitas kode (0 warning / 0 error)
+# Static analysis
 flutter analyze
 
-# Jalankan pada emulator / perangkat fisik
+# Automated tests
+flutter test
+
+# Run on the connected emulator/device
 flutter run
 ```
 
-> **Catatan Mode Resiliensi:**  
-> Aplikasi dilengkapi dengan penanganan offline anggun (*graceful fallback*). Jika backend Laravel belum dinyalakan, aplikasi tetap menampilkan data katalog realistis, kartu pinjaman aktif, serta statistik profil secara penuh tanpa kendala koneksi.
+Build an APK:
 
----
-
-## 📲 Fitur Utama
-
-### 1. Login & Autentikasi Siswa
-- Login dengan NIS + PIN via `POST /api/v1/login`
-- Bearer token disimpan di `SharedPreferences` dengan kunci `auth_token`
-- Session persisten: login data di-cache lokal
-
-### 2. Katalog Buku & Filter Kategori
-- **GET** `/api/v1/buku` — Daftar buku dengan pagination
-- **Filter chip kategori** dinamis dari `GET /api/v1/kategori`
-- Tap chip → filter buku by kategori_id
-- Search by judul, ISBN, penulis, penerbit
-
-### 3. Detail Buku & Sampul
-- Cover image dari endpoint: `GET /api/v1/buku/{id}/sampul`
-- Fallback placeholder jika URL 404 (graceful error)
-- Sampul otomatis di-crop ke portrait 2:3 di backend
-- Tab: Sinopsis, Detail Metadata, Ulasan
-
-### 4. Peminjaman & Perpanjangan
-- Tampilkan status peminjaman aktif (kartu gradient dengan countdown)
-- Alur pengajuan: buku masuk *Dalam Pengajuan* → petugas menyiapkan → *Siap Diambil* → petugas menyerahkan → *Sedang Dipinjam* → *Riwayat Selesai*
-- Tombol perpanjang → `POST /api/v1/peminjaman/{id}/perpanjang` (+7 hari)
-- Notifikasi dalam aplikasi: banner buku siap diambil, peringatan kurang dari 5 jam sebelum jatuh tempo, dan badge lonceng di Beranda
-
-### 5. WhatsApp Integration (Hubungi Pustakawan)
-- Endpoint `GET /api/v1/config` mengembalikan:
-  ```json
-  {
-    "whatsapp_nomor": "087873387908",
-    "whatsapp_template": "Halo Pustakawan, saya {nama} (NIS: {nis}) ingin bertanya perihal layanan perpustakaan."
-  }
-  ```
-- Nomor dinormalisasi ke format internasional (`08...` → `628...`) sebelum dipakai.
-- Button "Hubungi Pustakawan" → coba `whatsapp://send?phone=<nomor>&text=<encoded-pesan>`, lalu fallback ke `https://wa.me/<nomor>?text=<encoded-pesan>`.
-- Jika WhatsApp tidak dapat dibuka, pesan disalin ke clipboard agar dapat dikirim manual.
-- Gunakan package: `url_launcher`
-
-### 6. Profil Siswa & Statistik
-- Tampilkan: nama, NIS, kelas, asal sekolah
-- Statistik: Buku pernah dibaca, buku aktif, denda & sanksi
-- Menu: Edit profil (pending), Ganti PIN, Hubungi Pustakawan, Keluar
-
----
-
-## 🔌 API Integration Points
-
-### Config Endpoint (WhatsApp & Settings)
-```
-GET /api/v1/config
-Response:
-{
-  "nama_sekolah": "SMK Negeri 6 Jember",
-  "nama_perpustakaan": "Perpustakaan SMK Negeri 6 Jember",
-  "whatsapp_nomor": "087873387908",
-  "whatsapp_template": "Halo Pustakawan, saya {nama} (NIS: {nis}) ingin bertanya perihal layanan perpustakaan.",
-  "durasi_peminjaman": 7,
-  "batas_buku": 3,
-  "durasi_perpanjangan": 7
-}
+```bash
+flutter build apk --release
+# With a custom backend:
+flutter build apk --release --dart-define=API_BASE_URL=https://api.ourlibrary.my.id/api/v1
 ```
 
-### Login Response (Bearer Token)
+Notes:
+
+- `android/app/build.gradle.kts` currently assigns the **debug signing config** to release builds. Create and configure a proper release keystore before distributing a production APK.
+- Android uses application ID `com.pustakadigital.mobile`, label `Pustaka Digital`, and Java/Kotlin 17. `minSdk`, `targetSdk`, and `compileSdk` follow the Flutter defaults.
+
+## Project Structure
+
+```text
+lib/
+├── main.dart                    # MultiProvider setup and MaterialApp entry point
+├── core/
+│   ├── api_client.dart          # Base URL, JSON GET/POST/PUT, timeout, error handling, 401 hook
+│   ├── network_service.dart     # Internet/API probing and connection status
+│   ├── offline_cache.dart       # SharedPreferences cache and per-NIS favorites
+│   ├── whatsapp_launcher.dart   # Number normalization, template, launch fallbacks, clipboard
+│   ├── app_constants.dart       # App name, fallback school name, policy constants
+│   └── app_theme.dart           # Material 3 theme and color tokens
+├── models/
+│   ├── buku.dart                # Book mapping (sampul_url, penulis, kategori, tags, rating)
+│   ├── peminjaman.dart          # Loan/reservation mapping and status helpers
+│   ├── pengumuman.dart          # Announcement mapping
+│   ├── user_profile.dart        # Student profile and status
+│   └── kategori.dart / penulis.dart / penerbit.dart
+├── providers/
+│   ├── auth_provider.dart       # Session, login, staged registration, profile, password
+│   ├── buku_provider.dart       # Catalog, pagination, categories, reviews, favorites
+│   ├── pinjaman_provider.dart   # Loan polling, booking, return proof, extension, rating
+│   ├── pengumuman_provider.dart # Announcements and offline cache
+│   ├── config_provider.dart     # GET /config polling and library settings
+│   └── riwayat_provider.dart    # NIS-based history helper (RiwayatScreen is unwired)
+├── screens/
+│   ├── splash_screen.dart
+│   ├── login_screen.dart
+│   ├── register_screen.dart
+│   ├── otp_verification_screen.dart   # OTP + RegistrationPasswordScreen
+│   ├── forgot_password_screen.dart
+│   ├── reset_password_screen.dart     # Present but not linked from navigation
+│   ├── main_navigation.dart           # 4 tabs: Beranda, Katalog, Pinjaman, Profil
+│   ├── home_screen.dart
+│   ├── katalog_screen.dart
+│   ├── detail_buku_screen.dart
+│   ├── pinjaman_screen.dart
+│   ├── profil_screen.dart
+│   └── search_screen.dart / riwayat_screen.dart / daftar_buku_screen.dart
+└── widgets/
+    ├── api_status_badge.dart
+    ├── book_cover_widget.dart
+    ├── custom_badge.dart
+    ├── pending_approval_banner.dart
+    └── pengumuman_section.dart
 ```
-POST /api/v1/login
-Request: { "nis": "2122.10.490", "pin": "1234" }
-Response:
-{
-  "token": "eyJ0eXAiOiJKV1QiLCJhbGc...",
-  "user": {
-    "id": 1,
-    "nis": "2122.10.490",
-    "nama": "Muhammad Irsyadul I.",
-    "kelas": "XII RPL 3",
-    "sekolah": "SMK Negeri 6 Jember"
-  }
-}
-```
 
-### Production API URL
-**Railway Production:** `https://rest-api-perpustakaan-production.up.railway.app/api/v1`
+## Screens and User Flows
 
----
+### Splash and authentication
 
-## 🤖 Tugas E — Dokumentasi Pemanfaatan AI
+- **SplashScreen** loads `/config`, animates a progress bar, waits for the stored session check, then routes to `MainNavigation` if logged in or `LoginScreen` otherwise.
+- **LoginScreen** accepts NIS and password (8–25 characters), includes a show/hide password toggle, an **Ingat Saya** checkbox (enabled by default), and links to **Lupa Password?** and **Daftar di sini**. Login calls `POST /login` with `{nis, password}` and expects a token plus student data.
+- **RegisterScreen** has two steps:
+  1. **Data Siswa** — NIS (digits only, minimum 4 digits) is checked with a 500 ms debounce against `/register/check-nis`; a matching record fills the name automatically, while a new NIS can still use a manually entered name.
+  2. **Verifikasi Email** — Email format validation (the UI asks for a Gmail address), then `POST /register/start`.
+- **OtpVerificationScreen** accepts a 6-digit code and calls `POST /register/verify-staged`. Manual resend is available after a 60-second countdown and calls `POST /register/resend`. After verification, `RegistrationPasswordScreen` validates password length and confirmation, calls `POST /register/complete`, and logs the student in.
+- **Pending approval**: when `profile.status == 'pending_approval'`, a banner is shown on the loan/profile screens and the detail screen disables reservation with the message that the account is waiting for admin approval.
+- **ForgotPasswordScreen** submits the NIS to `POST /forgot-password` and returns to login after success. `ResetPasswordScreen` supports `token`, `email`, and a new password via `POST /reset-password`, but is not currently reachable from the active login/forgot-password navigation.
+- **Logout** clears the in-memory session, `SharedPreferences` session keys, and offline cache, then returns to `LoginScreen`.
 
-Proyek ini memanfaatkan bantuan AI (Kiro AI Agent) untuk mempercepat siklus rekayasa perangkat lunak pada beberapa aspek kunci:
+### Main tabs
 
-| Aspek Pekerjaan | Peran Bantuan AI | Contoh Prompt yang Digunakan |
+`MainNavigation` keeps four destinations in an `IndexedStack`:
+
+1. **Beranda**
+   - Loads announcements, config, catalog, and loans on startup, then refreshes while the app is active (30-second sync timer plus pull-to-refresh).
+   - Header shows the library name, an `ApiStatusBadge`, notification bell, and profile shortcut.
+   - Shows library service status from `/config` (`Perpustakaan Aktif`, `Pemeliharaan`, `Perpustakaan Tutup`) and offline/no-internet banners.
+   - Displays student greeting, announcements, search field (jumps to Katalog), active booking/loan card or near-due warning, category chips, **Rekomendasi Terpopuler** (first 3 books from the current book page), and **Koleksi Terbaru Ditambahkan** (last 4 books of the current page).
+   - Prompts for a rating when a returned loan has no rating yet.
+   - Notification center lists ready-for-pickup books and loans with less than 5 hours remaining, with shortcuts to the relevant loan tab.
+
+2. **Katalog**
+   - Search field and category dropdown populated from `GET /kategori?per_page=50&page=1`.
+   - Book grid/list from `GET /buku?per_page=20` with optional `page`, `search`, and `kategori_id` parameters; loads more near the bottom of the scroll view.
+   - Responsive layout: list on phones, 2-column grid at widths of 600 px or more.
+   - Each card opens `DetailBukuScreen`. The list loads when the catalog is first opened, when the search/category query changes, from the error-view refresh button, and during the home screen's 30-second foreground sync.
+
+3. **Detail Buku**
+   - Reads the selected book from the in-memory catalog (`BukuProvider.items`); it does not call `GET /buku/{id}` directly.
+   - Shows cover, title, author, rating, tags, stock, and a **Buku Terkait** carousel sourced from the popular books list. Bookmark toggle is stored locally per NIS.
+   - Loads `GET /buku/{id}/rating-stats` and `GET /buku/{id}/ulasan` for the tabs **Sinopsis**, **Detail Metadata**, and **Ulasan**.
+   - **Reservasi Pinjam** opens a bottom sheet for duration (`1..durasi_peminjaman` from `/config`) and pickup date (today up to 5 days ahead), then calls `POST /peminjaman` with `mode: "booking"`. When the service is not active or the account is pending approval, the button is replaced with an explanatory label; otherwise it is disabled when the book has no available stock.
+   - **Tanya Pustakawan** opens WhatsApp.
+
+4. **Pinjaman**
+   - Five tabs with counts: **Dalam Pengajuan**, **Siap Diambil**, **Sedang Dipinjam**, **Riwayat Selesai**, and **Denda & Telat**.
+   - Loans are polled from `GET /peminjaman` every 3 seconds while the app is in the foreground.
+   - Classification:
+     - `status_reservasi` `siap_diambil` → Siap Diambil
+     - `booking` → Dalam Pengajuan
+     - returned, `dibatalkan`, or `expired` → Riwayat Selesai
+     - other active loans → Sedang Dipinjam
+   - Actions:
+     - **Batalkan Pengajuan** — `POST /peminjaman/{id}/batalkan-reservasi`.
+     - **+1 Hari** — shown when `bisa_perpanjang` is true; calls `POST /peminjaman/{id}/perpanjang` with `{durasi_hari: 1}`. The dialog displays `durasi_perpanjangan` from `/config`, but the request/provider default is one day.
+     - **Kembalikan / Saya Sudah Mengembalikan** — opens photo proof sheet with camera, gallery, or simulation preset; uploads a base64 data URI via `POST /peminjaman/{id}/upload-bukti`, then refetches loans.
+     - **Batalkan & Unggah Ulang** — available while proof is pending confirmation; calls `POST /peminjaman/{id}/batalkan-bukti`.
+     - **Beri rating / Ubah rating** — available in history for returned loans; calls `POST /peminjaman/{id}/rating`.
+   - The **Denda & Telat** tab currently renders a fixed "Status Bebas Denda" panel; the provider keeps `dendaLoans` empty.
+
+5. **Profil**
+   - Refreshes `GET /profile` on open; shows verified/pending badge, NIS, class, school, and three statistics (`buku_dibaca`, `buku_aktif`, `denda`).
+   - Shows active loan reminder or booking status card, hidden while pending approval.
+   - **Buku Favorit & Bookmark** — bottom sheet listing locally bookmarked books; bookmark state is stored per NIS in `SharedPreferences`.
+   - **Notifikasi Pengingat Pengembalian** — bottom sheet with reminder toggles. These switches are currently local UI state only; the project does not include a local-notification plugin or background scheduler for OS notifications.
+   - **Pengaturan Tema & Akun** — edit profile (`PUT /profile`), change password (`PUT /profile/password`), clear offline cache, and app version footer.
+   - **Panduan & Tata Tertib Perpustakaan** — rules using values from `/config` (quota, duration, extension, fine text).
+   - **Hubungi Petugas Perpustakaan** — contact sheet with a WhatsApp button.
+   - **Keluar Akun** — confirmation dialog followed by logout.
+
+### Unwired screens and providers
+
+The repository contains `SearchScreen`, `RiwayatScreen`, and `DaftarBukuScreen`, plus `RiwayatProvider`, but none of these screens is referenced by the active navigation. Active search is inside `KatalogScreen`, and active history is the **Riwayat Selesai** tab inside `PinjamanScreen`. `BukuProvider.fetchDetail` is also implemented but not used by the active detail screen.
+
+## REST API Endpoints Used
+
+All paths below are relative to the base URL, which already includes `/api/v1`.
+
+| Method | Endpoint | Used by | Purpose / Request notes |
+|---|---|---|---|
+| `GET` | `/config` | `ConfigProvider`, `NetworkService` | Library settings: `status_layanan`, names, WhatsApp number/template, duration, quota, extension duration. Polled every 3 seconds by `ConfigProvider`. |
+| `GET` | `/buku` | `BukuProvider`, `NetworkService` | Catalog list. Active screen sends `per_page=20`, optional `page`, `search`, `kategori_id`. |
+| `GET` | `/kategori` | `BukuProvider` | Categories with `per_page=50&page=1`. |
+| `GET` | `/buku/{id}` | `BukuProvider.fetchDetail` | Book detail helper; not called by the active detail screen. |
+| `GET` | `/buku/{id}/rating-stats` | `BukuProvider` | Rating average and total rating count. |
+| `GET` | `/buku/{id}/ulasan` | `BukuProvider` | Review list; cached in memory per book. |
+| `GET` | `/pengumuman` | `PengumumanProvider` | Announcement list. |
+| `GET` | `/pengumuman/{id}` | `PengumumanProvider` | Announcement detail in bottom sheet. |
+| `POST` | `/login` | `AuthProvider` | Body `{nis, password}`; expects `data.token` and `data.siswa` (also accepts `anggota`/`user` fallbacks). |
+| `GET` | `/register/check-nis` | `AuthProvider` | Query `nis`; returns matching student data or an error such as `404`. |
+| `POST` | `/register/start` | `AuthProvider` | Body `{nama, nis, email}`; expects `data.registration_token`. |
+| `POST` | `/register/verify-staged` | `AuthProvider` | Body `{email, otp}`. |
+| `POST` | `/register/resend` | `AuthProvider` | Sends `{registration_token}` when available, otherwise `{email}`. |
+| `POST` | `/register/complete` | `AuthProvider` | Body `{email, password, password_confirmation}`; expects `data.token` and `data.siswa`. |
+| `POST` | `/forgot-password` | `AuthProvider` | Body `{nis}`. |
+| `POST` | `/reset-password` | `AuthProvider` | Body `{token, email, password, password_confirmation}`; only reachable through the unwired reset screen. |
+| `GET` | `/profile` | `AuthProvider` | Current student profile and statistics. |
+| `PUT` | `/profile` | `AuthProvider` | Optional fields `nama`, `nis`, `kelas`, `email`, `telepon`. |
+| `PUT` | `/profile/password` | `AuthProvider` | Body `{old_password, password}`. Note: the Laravel API validates `current_password` (`old_password` is not accepted), so this action currently returns a validation error—see Known Caveats. |
+| `GET` | `/peminjaman` | `PinjamanProvider` | Student loan list; also polled every 3 seconds. |
+| `POST` | `/peminjaman` | `PinjamanProvider` | Body `{buku_id, nis, nama_peminjam, tanggal_ambil, durasi_hari, mode}`. Active UI sends `mode: "booking"` and clamps `durasi_hari` to `1..7`. |
+| `POST` | `/peminjaman/{id}/perpanjang` | `PinjamanProvider` | Body `{durasi_hari}`; default `1`. |
+| `POST` | `/peminjaman/{id}/upload-bukti` | `PinjamanProvider` | Body `{foto_bukti, catatan}`; `foto_bukti` is a base64 data URI. |
+| `POST` | `/peminjaman/{id}/batalkan-bukti` | `PinjamanProvider` | Cancels a pending return proof. |
+| `POST` | `/peminjaman/{id}/batalkan-reservasi` | `PinjamanProvider` | Cancels a booking/reservation. |
+| `POST` | `/peminjaman/{id}/rating` | `PinjamanProvider` | Body `{rating, komentar?}`; rating is 1–5. |
+
+`RiwayatProvider`, if used, calls `GET /peminjaman?search=<NIS>&per_page=50&page=1`.
+
+## Session, Storage, and Offline Behavior
+
+### Session storage
+
+`AuthProvider` stores the session in `SharedPreferences` using these keys:
+
+- `is_logged_in`
+- `student_nis`
+- `student_name`
+- `student_kelas`
+- `student_sekolah`
+- `auth_token`
+
+On startup, a saved session is valid only when `is_logged_in` is true and token, NIS, and name exist. Partial legacy sessions are cleared. The app then calls `GET /profile` to refresh the profile; a network failure keeps the offline session, while `401` clears it. The bearer token is kept in memory as `ApiClient.authToken` and is sent with authenticated requests.
+
+When **Ingat Saya** is unchecked, the app clears the persisted login-state/student keys used for auto-restore, so the next app launch starts at login. On a device that previously stored a token, the `auth_token` key is not part of that clearing list; clear app data if a token must be removed. Session data and the token are kept in plain `SharedPreferences`; for stronger protection on rooted/shared devices, consider `flutter_secure_storage`.
+
+### Offline cache
+
+`OfflineCache` stores JSON responses in `SharedPreferences`:
+
+- `offline_cache_books`
+- `offline_cache_loans`
+- `offline_cache_pengumuman`
+- `offline_cache_last_sync`
+- `favorites_<nis>` for locally bookmarked book IDs
+
+Behavior:
+
+- **Catalog**: on network failure with no current data, shows the last cached book list and a notice. Failed refreshes keep the currently displayed data. HTTP errors are shown as errors rather than hidden by cache. When a connection check succeeds, `NetworkService` also writes a lightweight `GET /buku?per_page=1` response to the book cache.
+- **Loans**: failed refresh keeps existing data; when no data is in memory it loads cached loans.
+- **Announcements**: network failure falls back to cached announcements and shows an offline banner; HTTP errors display an error state.
+- **Favorites**: always local per NIS; not synced to the server.
+- **Clear cache** from the profile menu removes the four `offline_cache_*` keys; favorites are not removed. Logout clears session keys and the same cache keys.
+
+`NetworkService` checks internet access via `dns.google` (fallback `www.gstatic.com/generate_204`) and then requests `${baseUrl}/config` every 15 seconds. Status values are `connected`, `apiOffline`, `noInternet`, and `unknown`; the home screen displays a corresponding warning banner and `ApiStatusBadge` reflects the state.
+
+Active polling intervals:
+
+- `NetworkService`: every 15 seconds.
+- `ConfigProvider`: every 3 seconds.
+- `PinjamanProvider`: every 3 seconds.
+- `HomeScreen` foreground sync: every 30 seconds.
+- Polling timers pause when the app is paused/detached and resume on resume.
+
+## WhatsApp Integration
+
+`openLibraryWhatsApp` combines configuration from `GET /config` with the logged-in profile:
+
+- Reads `whatsapp_nomor` and `whatsapp_template`.
+- Replaces template placeholders `{nama}`, `{nis}`, and `{kelas}`.
+- Treats the default placeholder number `081234567890` as unconfigured and reloads `/config` once before giving up.
+- Normalizes Indonesian numbers to international digits: `08...` → `628...`, `8...` → `628...`, and `620...` → `62...`; valid length is 10–15 digits.
+- Attempts launch targets in this order:
+  1. `https://wa.me/<phone>?text=<encoded message>`
+  2. `whatsapp://send?phone=<phone>&text=<encoded message>`
+  3. `https://api.whatsapp.com/send?phone=<phone>&text=<encoded message>`
+- If all attempts fail, copies the prepared message to the clipboard and shows a snackbar with the normalized number.
+- If the number is missing or still the placeholder, shows a snackbar asking the student to contact the library admin.
+
+Android package visibility queries for WhatsApp and WhatsApp Business are declared in the manifest.
+
+## Dependencies
+
+From `pubspec.yaml`:
+
+| Package | Version | Role |
 |---|---|---|
-| **1. UI/UX Reverse-Engineering** | Menganalisis secara visual 6 foto mockup Figma, mengekstrak palet warna heksadesimal, menyusun hierarki tipografi, serta mendesain ulang tata letak widget agar 100% presisi dengan desain asli. | *"media foto yang saya lampirkan merupakan design ui/ux dari aplikasi android yang mau di buat di Anodor jika ui/ux nya tidak sesuai maka perbaiki keseluruhannya"* |
-| **2. Perbaikan Bug & Layout Constraints** | Mengidentifikasi dan memperbaiki masalah infinite width constraints pada `Stack` dan overflow pada `RenderFlex` pada layar kecil/widget test sehingga kode lulus pengujian dengan 0 issues. | *"Jalankan flutter test dan perbaiki semua error kompilasi dan render overflow"* |
-| **3. State Management & Storage** | Merancang integrasi `MultiProvider` (`AuthProvider`, `BukuProvider`, `PinjamanProvider`) dan persistensi `SharedPreferences` untuk menyimpan status autentikasi siswa dan riwayat transaksi. | *"Implementasikan session management siswa menggunakan SharedPreferences dengan fallback profil"* |
-| **4. Penyusunan Automated Tests** | Membuat 6 skenario widget test komprehensif pada `test/widget_test.dart` yang memverifikasi keberadaan komponen kunci dari setiap layar Figma. | *"Buatkan widget test lengkap untuk memvalidasi keberadaan elemen pada 6 layar prototype"* |
-| **5. Dokumentasi Terpadu** | Mengompilasi dokumentasi arsitektur, panduan instalasi, dan laporan deliverable Tugas A hingga E secara rapi dan profesional. | *"Buatkan dokumentasi README lengkap yang memetakan Tugas A-E secara mendetail"* |
-| **6. Backend Integration & API Debugging** | Diagnosa dan fix bug 500 error pada endpoint `/admin/buku` dan `/admin/master/*/reassign`, include image processing (sampul crop), orphan book reassignment, WhatsApp config, CSV import. | *"Error sever 500 di Railway, analisis keseluruhan projek cari bugnya"* |
-| **7. Production Deployment** | Setup Railway deployment, Dockerfile optimization (GD extension, Doctrine DBAL), database migration untuk nullable FK, production URL configuration. | *"Setup Railway production deployment dengan auto-rebuild, Dockerfile dengan GD extension"* |
+| `provider` | `^6.1.5+1` | State management / dependency injection |
+| `http` | `^1.6.0` | REST API client |
+| `shared_preferences` | `^2.5.6` | Session, offline cache, favorites |
+| `intl` | `^0.20.3` | Date/number formatting dependency |
+| `url_launcher` | `^6.3.1` | WhatsApp and external URL launch |
+| `image_picker` | `^1.1.2` | Camera/gallery selection for return proof |
+| `cupertino_icons` | `^1.0.8` | Icon font |
 
----
+Dev dependencies: `flutter_test` (SDK) and `flutter_lints ^6.0.0`.
 
-## 🧪 Automated Testing
+## Automated Tests
+
+Run:
 
 ```bash
 flutter test
+flutter analyze
 ```
 
-Test coverage mencakup:
-- Splash screen animation & loading state
-- Login form validation (NIS, PIN)
-- Katalog buku display & filter kategori
-- Detail buku rendering (cover, metadata, tabs)
-- Peminjaman status & perpanjangan button
-- Profil siswa & statistik display
-- WhatsApp URL generation & button interaction
+Tests use `MockClient` through `ApiClient.testClient` and mocked `SharedPreferences`. Current test files:
 
----
+- `test/widget_test.dart` — screen smoke tests for splash, login, home, detail, loans, profile, and announcement section states.
+- `test/pengumuman_model_test.dart` — announcement date fallback (`diterbitkan_pada` → `created_at`).
+- `test/whatsapp_launcher_test.dart`, `test/whatsapp_url_test.dart` — number normalization and `wa.me` / `whatsapp://` URL construction.
+- `test/providers/auth_registration_test.dart` — staged registration calls `/register/start`.
+- `test/providers/blank_screen_test.dart`, `home_blank_test.dart`, `home_render_test.dart` — empty/error/offline loading behavior and no stuck spinners.
+- `test/providers/home_active_loan_test.dart`, `home_ready_pickup_test.dart` — home rendering with active and ready-for-pickup loans.
+- `test/providers/loan_classification_test.dart` — bucket classification for booking, ready, active, returned, and canceled loans.
+- `test/providers/pinjaman_provider_test.dart` — listener safety after disposal.
+- `test/providers/refresh_and_history_test.dart` — refresh behavior and history badges (`Pengajuan Dibatalkan`, `Pengajuan Kedaluwarsa`, `Dikembalikan`).
 
-## 📦 Dependencies
+## Implementation Notes and Known Caveats
 
-```yaml
-dependencies:
-  flutter:
-    sdk: flutter
-  provider: ^6.0.0               # State management
-  http: ^1.1.0                   # HTTP client
-  shared_preferences: ^2.2.0     # Local storage
-  intl: ^0.19.0                  # Date formatting
-  url_launcher: ^6.1.0           # WhatsApp integration
-```
+- **Change-password payload (confirmed mismatch)**: `AuthProvider.changePassword` sends `old_password` to `PUT /profile/password`, while Laravel's `AuthController::changePassword` requires `current_password`. Password changes from the mobile app therefore fail validation until one side is changed to match the other.
+- **Forgot/reset password**: `ForgotPasswordScreen` only requests the reset code by NIS and returns to login. `ResetPasswordScreen` exists but is not linked; a deep link or navigation entry would be needed to complete a reset from inside the app.
+- **401 handling**: `ApiClient` invokes `AuthProvider`'s unauthorized hook, which clears the session and resets in-memory state. No global navigation listener currently redirects an already-open `MainNavigation` route to `LoginScreen`; reopening the app lands on login.
+- **Extension duration**: the UI dialog reads `durasi_perpanjangan` from `/config`, while the provider request sends `durasi_hari: 1` and the local fallback extends by one day.
+- **Fines tab**: `dendaLoans` is not populated by `PinjamanProvider`, so the **Denda & Telat** tab shows the fixed fine-free panel.
+- **Return proof**: camera/gallery photos are resized by `image_picker` quality `75` and sent as base64 JPEG data URIs. A simulation preset (1×1 PNG data URI) is available for testing on devices without a camera.
+- **Book share button**: the share icon on the book detail screen shows the snackbar `Tautan buku disalin ke clipboard.` but does not call the system clipboard.
+- **Reminder settings**: the profile reminder sheet does not persist preferences and does not schedule operating-system notifications; due warnings are shown only while the app is running via the in-app notification center and banners.
+- **Release signing**: release builds currently use debug signing; configure a release keystore before publishing.
+- **Local HTTP**: cleartext traffic is enabled globally in the Android manifest for development. Production traffic should use HTTPS.
 
----
+## Catatan Singkat (Bahasa Indonesia)
 
-## 🔒 Security Notes
-
-- Token Bearer disimpan di `SharedPreferences` (session-based, bukan encrypted storage untuk development)
-- Production: Pertimbangkan `flutter_secure_storage` untuk token encryption
-- API calls selalu include header: `Authorization: Bearer <token>`
-- Validasi response status code; handle 401 Unauthorized → redirect login
-
----
-
-## 🆘 Troubleshooting
-
-### Error: "Connection refused" saat login
-- Pastikan backend Laravel running: `php artisan serve`
-- Check base URL di `api_client.dart` sesuai target (lokal vs production)
-- Android Emulator: Gunakan `10.0.2.2` untuk localhost
-
-### Sampul buku tidak muncul (404)
-- Verify endpoint: `GET /api/v1/buku/{id}/sampul` accessible
-- Check Railway storage symlink: `storage/app/public` → `public/storage`
-- Fallback UI menampilkan placeholder jika image 404
-
-### WhatsApp button tidak buka
-- Verify paket `url_launcher` di pubspec.yaml
-- Check nomor WhatsApp format: `08...`, `628...`, atau `+62...` (otomatis dinormalisasi)
-- Android: Pastikan WhatsApp app terinstall di perangkat
-
-### Gradle build error
-- Clean: `flutter clean && flutter pub get`
-- Update: `flutter upgrade`
-- Regenerate: `flutter pub get --enforce-lockfile`
+- **Ringkasan**: aplikasi Android siswa untuk katalog, peminjaman, perpanjangan, pengembalian mandiri dengan foto bukti, rating, pengumuman, dan profil. Login memakai NIS dan password; pendaftaran memakai OTP email.
+- **Konfigurasi API**: default ke `https://api.ourlibrary.my.id/api/v1`. Untuk lokal/emulator gunakan `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1` (wajib menyertakan `/api/v1`).
+- **Perintah penting**: `flutter pub get`, `flutter analyze`, `flutter test`, `flutter run`, dan `flutter build apk --release`.
+- **Penyimpanan lokal**: sesi, token, cache buku/peminjaman/pengumuman, dan favorit disimpan di `SharedPreferences`. Token belum dienkripsi; pertimbangkan `flutter_secure_storage` untuk produksi.
+- **Mode offline**: aplikasi menampilkan data terakhir yang tersimpan saat jaringan gagal dan menampilkan banner status koneksi. Cache dapat dibersihkan dari menu Profil.
+- **WhatsApp**: tombol **Tanya Pustakawan** memakai nomor dan template dari `/config`; nomor placeholder `081234567890` dianggap belum diatur. Jika WhatsApp gagal dibuka, pesan disalin ke clipboard.
+- **Catatan rilis**: build release saat ini masih memakai debug signing; siapkan keystore release sebelum distribusi.
